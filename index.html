@@ -1,0 +1,1163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vegetable Life-Cycle Monitor</title>
+<link rel="icon" id="fav" href="data:,">
+<style>
+/* ================= tokens (light) ================= */
+.viz-root {
+  color-scheme: light;
+  --page: #f5f6f8;  --surface: #ffffff;  --surface-2: #f9fafb;
+  --text: #191919;  --text-2: #666666;   --text-3: #8a8f98;
+  --grid: #e7e7e7;  --axis: #c2c2c2;     --border: rgba(11,11,11,.09);
+  --wash: rgba(11,11,11,.045);
+  --shadow: 0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.06);
+  --s-potato: #257de0;  --s-onion: #f47230;  --s-brinjal: #00b894;
+  --s-mq3: #f2a600;     --s-device: #6a4ce2;
+  --good: #0aac23;  --warning: #fbb315;  --critical: #dc3c3d;
+  --delta-good: #006c10;  --delta-bad: #c62828;
+  --brand: #1b5e20;
+}
+/* ================= tokens (dark): OS setting unless toggled to light ================= */
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --page: #0b0b0b;  --surface: #191919;  --surface-2: #202020;
+    --text: #efefef;  --text-2: #9c9c9c;   --text-3: #7a7a7a;
+    --grid: #303030;  --axis: #474747;     --border: rgba(255,255,255,.09);
+    --wash: rgba(255,255,255,.06);  --shadow: none;
+    --s-potato: #338ced;  --s-onion: #e76624;  --s-brinjal: #00a888;
+    --s-mq3: #d28e05;     --s-device: #9887ef;
+    --delta-good: #53c556;  --delta-bad: #ef6b6b;
+    --brand: #2e7d32;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --page: #0b0b0b;  --surface: #191919;  --surface-2: #202020;
+  --text: #efefef;  --text-2: #9c9c9c;   --text-3: #7a7a7a;
+  --grid: #303030;  --axis: #474747;     --border: rgba(255,255,255,.09);
+  --wash: rgba(255,255,255,.06);  --shadow: none;
+  --s-potato: #338ced;  --s-onion: #e76624;  --s-brinjal: #00a888;
+  --s-mq3: #d28e05;     --s-device: #9887ef;
+  --delta-good: #53c556;  --delta-bad: #ef6b6b;
+  --brand: #2e7d32;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+.viz-root { background: var(--page); color: var(--text); min-height: 100vh; }
+.wrap { max-width: 1320px; margin: 0 auto; padding: 0 clamp(14px, 3vw, 32px); }
+button { font: inherit; color: inherit; }
+svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* ================= top bar ================= */
+.topbar { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--surface) 88%, transparent);
+          backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--border); }
+.topin { display: flex; align-items: center; gap: 20px; height: 60px; }
+.brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.logo { width: 34px; height: 34px; border-radius: 9px; background: var(--brand); display: grid; place-items: center; flex: none; }
+.logo svg { width: 19px; height: 19px; fill: none; stroke: #fff; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.brand > div:last-child { min-width: 0; }
+.bname { font-size: 15px; font-weight: 650; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btag { font-size: 11.5px; color: var(--text-2); white-space: nowrap; }
+.nav { display: flex; gap: 2px; margin-left: 8px; }
+.nav a { font-size: 13px; color: var(--text-2); text-decoration: none; padding: 7px 11px; border-radius: 7px; }
+.nav a:hover { background: var(--wash); color: var(--text); }
+.nav a.active { color: var(--text); font-weight: 600; background: var(--wash); }
+.actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; padding: 5px 11px 5px 9px; border-radius: 999px;
+        border: 1px solid var(--border); background: var(--surface); white-space: nowrap; }
+.chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); }
+.chip.good i { background: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 22%, transparent); }
+.chip.warning i { background: var(--warning); }
+.chip.critical i { background: var(--critical); box-shadow: 0 0 0 3px color-mix(in srgb, var(--critical) 25%, transparent); }
+.chip b { font-weight: 600; }
+.chip span { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.ibtn { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--border);
+        background: var(--surface); cursor: pointer; color: var(--text-2); }
+.ibtn:hover { color: var(--text); background: var(--wash); }
+.ibtn.on { background: var(--text); color: var(--surface); border-color: var(--text); }
+@media (max-width: 1080px) { .nav { display: none; } }
+@media (max-width: 560px) { .btag, .chip span { display: none; } .topin { gap: 10px; } .bname { font-size: 14px; } }
+
+/* ================= page ================= */
+main { padding-top: 22px; padding-bottom: 40px; }
+.pagehead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 20px; margin-bottom: 16px; }
+.pagehead h1 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; margin: 0; }
+.pagehead p { font-size: 13px; color: var(--text-2); margin: 4px 0 0; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); min-width: 0; }
+.pad { padding: 16px 18px 12px; }
+
+/* ================= device status panel ================= */
+.hero { display: grid; grid-template-columns: minmax(280px, 1.2fr) 2fr; margin-bottom: 16px; overflow: hidden; }
+.hstate { display: flex; gap: 14px; padding: 18px 20px; align-items: flex-start; }
+.bico { width: 40px; height: 40px; border-radius: 50%; flex: none; display: grid; place-items: center;
+        font-size: 19px; font-weight: 800; color: #fff; background: var(--text-3); margin-top: 2px; }
+.eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); }
+.btitle { font-size: 20px; font-weight: 700; letter-spacing: -.01em; margin-top: 2px; }
+.bdetail { font-size: 13px; color: var(--text-2); margin-top: 4px; white-space: pre-line; line-height: 1.5; }
+.hstats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-left: 1px solid var(--grid); }
+.hstats > div { padding: 18px 18px; border-left: 1px solid var(--grid); }
+.hstats > div:first-child { border-left: 0; }
+.hstats dt { font-size: 12px; color: var(--text-2); }
+.hstats dd { margin: 4px 0 2px; font-size: 21px; font-weight: 650; letter-spacing: -.01em; white-space: nowrap; }
+.hstats span { font-size: 12px; color: var(--text-2); }
+.hero.good .bico { background: var(--good); }
+.hero.warning .bico { background: var(--warning); color: #0b0b0b; }
+.hero.critical { border-color: var(--critical); box-shadow: 0 0 0 1px var(--critical), var(--shadow); }
+.hero.critical .hstate { background: color-mix(in srgb, var(--critical) 7%, transparent); }
+.hero.critical .bico { background: var(--critical); animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { transform: scale(.88); } }
+@media (prefers-reduced-motion: reduce) { .hero.critical .bico { animation: none; } html { scroll-behavior: auto; } }
+@media (max-width: 1080px) { .hero { grid-template-columns: 1fr; } .hstats { border-left: 0; border-top: 1px solid var(--grid); } }
+@media (max-width: 620px) { .hstats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hstats > div:nth-child(3) { border-left: 0; }
+                            .hstats > div:nth-child(n+3) { border-top: 1px solid var(--grid); } }
+
+/* ================= toolbar ================= */
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 8px; }
+.tlabel { font-size: 12.5px; color: var(--text-2); }
+.seg { display: inline-flex; background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 3px; box-shadow: var(--shadow); }
+.seg button { border: 0; background: none; padding: 5px 12px; border-radius: 6px; font-size: 13px; cursor: pointer; color: var(--text-2); }
+.seg button:hover { background: var(--wash); color: var(--text); }
+.seg button[aria-pressed="true"] { background: var(--text); color: var(--surface); font-weight: 600; }
+.check { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--text-2); cursor: pointer; }
+.check input { accent-color: var(--text); width: 15px; height: 15px; margin: 0; }
+.spacer { flex: 1; }
+.updated { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.btn { display: inline-flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--border);
+       border-radius: 8px; padding: 6px 12px; font-size: 13px; cursor: pointer; box-shadow: var(--shadow); }
+.btn:hover { background: var(--wash); }
+.error { display: none; background: var(--surface); border: 1px solid var(--critical); border-radius: 10px;
+         padding: 10px 14px; margin: 8px 0; font-size: 13px; }
+.error.show { display: block; }
+
+/* ================= sections ================= */
+.sec { padding-top: 22px; }
+.sechead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin-bottom: 12px; }
+.sechead h2 { font-size: 16px; font-weight: 650; letter-spacing: -.01em; margin: 0; }
+.sechead p { font-size: 12.5px; color: var(--text-2); margin: 0; }
+.card h3 { font-size: 13.5px; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 8px; }
+.card .cap { font-size: 12px; color: var(--text-2); margin: 3px 0 10px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 980px) { .grid3, .grid2 { grid-template-columns: minmax(0, 1fr); } }
+.loading .chart, .loading .tiles { opacity: .55; transition: opacity .2s; }
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+
+/* ================= chamber cards ================= */
+.chead { display: flex; align-items: center; gap: 11px; padding: 14px 18px; border-bottom: 1px solid var(--grid); }
+.badge { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-weight: 700; font-size: 15px; flex: none; }
+.cname { font-size: 14.5px; font-weight: 650; }
+.csens { font-size: 11.5px; color: var(--text-2); margin-top: 1px; }
+.wu { font-size: 11px; color: var(--text-2); border: 1px solid var(--border); border-radius: 999px; padding: 2px 8px; margin-left: auto; font-weight: 500; }
+#chambers .card { display: flex; flex-direction: column; }
+#chambers .tiles.gas { flex: 1; }
+.tabs { margin-bottom: 12px; }
+.tabs button { display: inline-flex; align-items: center; gap: 7px; padding: 6px 16px; }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tile { padding: 13px 18px 14px; }
+.tiles .tile + .tile { border-left: 1px solid var(--grid); }
+.tiles.clim { border-top: 1px solid var(--grid); background: var(--surface-2); border-radius: 0 0 12px 12px; }
+.tiles.clim .val { font-size: 18px; }
+.tile .lbl { font-size: 12px; color: var(--text-2); }
+.tiles.gas .lbl { color: var(--text); font-weight: 600; font-size: 12.5px; }
+.tile .sub { font-size: 11px; color: var(--text-3); margin-top: 1px; }
+.tile .row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0 8px; }
+.how { margin-top: 14px; padding: 0; }
+.how summary { cursor: pointer; padding: 12px 18px; font-size: 13px; font-weight: 600; list-style-position: inside; }
+.how summary:hover { background: var(--wash); border-radius: 12px; }
+.howbody { padding: 0 18px 14px; font-size: 13px; line-height: 1.55; color: var(--text); max-width: 900px; }
+.howbody ol { padding-left: 20px; margin: 6px 0 12px; }
+.howbody .note { color: var(--text-2); font-size: 12.5px; margin: 8px 0 0; }
+.ftable { width: auto; font-size: 12.5px; margin: 4px 0; }
+.ftable th, .ftable td { text-align: left; padding: 6px 14px 6px 0; position: static; background: none; }
+.ftable th:first-child, .ftable td:first-child { padding-left: 0; }
+.tile .val { font-size: 23px; font-weight: 650; letter-spacing: -.01em; margin-top: 3px; white-space: nowrap; }
+.tile .val small { font-size: 12.5px; font-weight: 500; color: var(--text-2); margin-left: 3px; }
+.tile .spark { flex: none; margin-bottom: 5px; }
+.tile .delta { font-size: 11.5px; color: var(--text-2); margin-top: 2px; }
+.delta.up-bad { color: var(--delta-bad); }
+.delta.down-good { color: var(--delta-good); }
+
+/* ================= charts ================= */
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; overflow: visible; }
+.chart svg:focus { outline: 2px solid var(--s-potato); outline-offset: 2px; border-radius: 4px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--text-2); margin: 0 0 6px; }
+.legend i { display: inline-block; width: 14px; height: 2px; border-radius: 1px; vertical-align: middle; margin-right: 6px; }
+.empty { font-size: 13px; color: var(--text-2); padding: 40px 0; text-align: center; }
+.tick { font-size: 11px; fill: var(--text-2); font-variant-numeric: tabular-nums; }
+.endlbl { font-size: 11.5px; fill: var(--text); font-weight: 600; }
+#tip { position: fixed; pointer-events: none; z-index: 30; background: var(--surface); color: var(--text);
+       border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px;
+       box-shadow: 0 8px 24px rgba(0,0,0,.16); display: none; min-width: 150px; }
+#tip .t { color: var(--text-2); margin-bottom: 4px; }
+#tip .r { display: flex; align-items: center; gap: 7px; line-height: 1.6; }
+#tip .r i { width: 12px; height: 2px; border-radius: 1px; flex: none; }
+#tip .r b { font-weight: 650; font-variant-numeric: tabular-nums; }
+#tip .r span { color: var(--text-2); }
+
+/* ================= device health ================= */
+.kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-bottom: 14px; }
+.kpis .tile { border-top: 0; border-left: 1px solid var(--grid); padding: 14px 18px; }
+.kpis .tile:first-child { border-left: 0; }
+@media (max-width: 980px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpis .tile:nth-child(odd) { border-left: 0; } .kpis .tile:nth-child(n+3) { border-top: 1px solid var(--grid); } }
+.tl { position: relative; height: 14px; margin: 4px 0 6px; }
+.tl div { position: absolute; top: 0; height: 14px; border-radius: 4px; cursor: default; }
+.tl .on  { background: var(--good); }
+.tl .off { background: var(--critical); }
+.tl div:hover, .tl div:focus { filter: brightness(1.15); outline: none; }
+.tlaxis { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.tlkey { display: flex; gap: 16px; font-size: 12px; color: var(--text-2); }
+.tlkey i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.tlhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 6px 16px; }
+.restarts { font-size: 12.5px; margin: 0; padding: 0; list-style: none; }
+.restarts li { padding: 8px 0; border-top: 1px solid var(--grid); display: flex; gap: 10px; align-items: baseline; }
+.restarts li:first-child { border-top: 0; }
+.restarts .when { color: var(--text-2); font-variant-numeric: tabular-nums; min-width: 92px; flex: none; }
+.restarts .tag { font-size: 10.5px; font-weight: 650; letter-spacing: .02em; border-radius: 4px; padding: 1px 6px; margin-right: 7px; color: #fff; }
+.restarts .tag.off { background: var(--critical); }
+.restarts .tag.rst { background: var(--text-3); }
+
+/* ================= table ================= */
+.tablebar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px 10px; font-size: 12.5px; color: var(--text-2); }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+th, td { padding: 8px 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--grid); }
+tbody tr:hover td { background: var(--surface-2); }
+th { font-weight: 600; color: var(--text-2); font-size: 11.5px; position: sticky; top: 0; background: var(--surface-2); }
+th:first-child, td:first-child { text-align: left; padding-left: 18px; }
+th:last-child, td:last-child { padding-right: 18px; }
+tr.grp th { text-align: center; border-bottom: 0; color: var(--text); height: 30px; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+tr.cols th { top: 30px; }
+.tablewrap.full { max-height: 70vh; overflow: auto; }
+.more { text-align: center; padding: 12px 0 14px; }
+.more .btn[hidden] { display: none; }
+
+footer { border-top: 1px solid var(--border); margin-top: 36px; padding: 16px 0 28px; font-size: 12px; color: var(--text-2);
+         display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 20px; }
+</style>
+</head>
+<body>
+<div class="viz-root" id="root">
+
+<div class="topbar">
+  <div class="wrap topin">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19c0-8.5 5.5-14 15-14 0 9.5-5.5 15-15 14Z"/><path d="M5 19l8-8"/></svg></div>
+      <div><div class="bname">Veg Life-Cycle Monitor</div><div class="btag">Smart AI Brain · Spoilage Lab</div></div>
+    </div>
+    <nav class="nav" aria-label="Sections">
+      <a href="#overview">Overview</a><a href="#graphs">Graphs</a><a href="#device">Device</a><a href="#data">Data</a>
+    </nav>
+    <div class="actions">
+      <span class="chip" id="chip" title="Device status"><i></i><b id="chipTxt">Checking</b><span id="chipAgo"></span></span>
+      <button class="ibtn" id="notifyBtn" aria-pressed="false" title="Alert me: pop-up and sound when the device goes offline or comes back (while this page is open)">
+        <svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></button>
+      <button class="ibtn" id="themeBtn" title="Switch light / dark">
+        <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<main class="wrap" id="main">
+  <div class="pagehead">
+    <div>
+      <h1>IoT Based Smart AI Brain for Predicting Life Cycle of Vegetable</h1>
+      <p>Potato, onion and brinjal storage chambers · ESP32-S3 sensor node · one reading every 2 minutes</p>
+    </div>
+  </div>
+
+  <section class="card hero" id="banner" role="status" aria-live="polite">
+    <div class="hstate">
+      <div class="bico" id="bIco">…</div>
+      <div>
+        <div class="eyebrow">Device status</div>
+        <div class="btitle" id="bTitle">Checking the device…</div>
+        <div class="bdetail" id="bDetail">Loading data from the Google Sheet.</div>
+      </div>
+    </div>
+    <dl class="hstats">
+      <div><dt>Last reading</dt><dd id="bAgo">–</dd><span id="bAt"></span></div>
+      <div><dt>Next reading</dt><dd id="bNext">–</dd><span id="bNextSub"></span></div>
+      <div><dt>Running for</dt><dd id="bUp">–</dd><span id="bBoot"></span></div>
+      <div><dt>Wi-Fi signal</dt><dd id="bWifi">–</dd><span id="bWifiQ"></span></div>
+    </dl>
+  </section>
+
+  <div class="toolbar" role="toolbar" aria-label="Filters">
+    <span class="tlabel">Time range</span>
+    <div class="seg" id="range" aria-label="Time range">
+      <button data-h="1">1 h</button>
+      <button data-h="6">6 h</button>
+      <button data-h="24" aria-pressed="true">24 h</button>
+      <button data-h="168">7 days</button>
+      <button data-h="0">All</button>
+    </div>
+    <label class="check"><input type="checkbox" id="warmup"> Include warm-up rows</label>
+    <span class="spacer"></span>
+    <span class="updated" id="updated"></span>
+    <button class="btn" id="refresh"><svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Refresh</button>
+  </div>
+  <div class="error" id="err"></div>
+
+  <section class="sec" id="overview">
+    <div class="sechead"><h2>Chambers</h2><p>Gas in ppm (parts per million — how many gas particles in every million particles of air) · change compared with 1 hour earlier</p></div>
+    <div class="grid3" id="chambers"></div>
+    <details class="card how">
+      <summary>How are these gas numbers calculated?</summary>
+      <div class="howbody">
+        <p>Each gas sensor gives a voltage. When there is more of its gas in the air, the sensor's resistance drops and the voltage goes up.
+           The dashboard turns that voltage into ppm in three steps, using the curves printed in each sensor's datasheet:</p>
+        <ol>
+          <li><b>Sensor resistance</b> &nbsp;R<sub>s</sub> = R<sub>L</sub> × (5 V − V) ÷ V</li>
+          <li><b>Compare with clean air</b> &nbsp;ratio = R<sub>s</sub> ÷ R<sub>0</sub>, where R<sub>0</sub> is the sensor's resistance in clean air divided by its clean-air factor</li>
+          <li><b>Datasheet curve</b> &nbsp;ppm = a × ratio<sup>b</sup></li>
+        </ol>
+        <table class="ftable">
+          <thead><tr><th>Gas</th><th>Sensor</th><th>a</th><th>b</th><th>Clean-air factor</th></tr></thead>
+          <tbody>
+            <tr><td>Ammonia (NH₃)</td><td>MQ-135</td><td>102.2</td><td>−2.473</td><td>3.6</td></tr>
+            <tr><td>Carbon dioxide (CO₂)</td><td>MQ-135</td><td>110.47</td><td>−2.862</td><td>3.6 (+400 ppm already in outdoor air)</td></tr>
+            <tr><td>Alcohol (ethanol)</td><td>MQ-3</td><td>0.3934 mg/L</td><td>−1.504</td><td>60 (1 mg/L ≈ 531 ppm)</td></tr>
+            <tr><td>Methane (CH₄)</td><td>MQ-4</td><td>1012.7</td><td>−2.786</td><td>4.4</td></tr>
+          </tbody>
+        </table>
+        <p class="note" id="calNote"></p>
+        <p class="note">These are <b>estimates</b>, good for watching a trend (is the gas rising?), not exact lab values. MQ sensors also react a little to
+           temperature, humidity and other gases. The raw voltages are kept unchanged in the Google Sheet and in the data table below.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="sec" id="graphs">
+    <div class="sechead"><h2>Chamber graphs</h2><p>Pick a chamber · one graph per measurement · gaps = no data received</p></div>
+    <div class="seg tabs" id="chTabs" role="tablist" aria-label="Chamber">
+      <button role="tab" data-c="0" aria-pressed="true"><span class="dot" style="background:var(--s-potato)"></span>Potato</button>
+      <button role="tab" data-c="1"><span class="dot" style="background:var(--s-onion)"></span>Onion</button>
+      <button role="tab" data-c="2"><span class="dot" style="background:var(--s-brinjal)"></span>Brinjal</button>
+    </div>
+    <div class="grid3" id="chCharts"></div>
+  </section>
+
+  <section class="sec" id="device">
+    <div class="sechead"><h2>Device health</h2><p>Connection and data completeness for the selected range</p></div>
+    <div class="card kpis" id="kpis"></div>
+    <div class="card pad" style="margin-bottom:14px">
+      <div class="tlhead">
+        <div><h3>Online / offline timeline</h3><p class="cap">Red = no reading for more than 6 minutes (device off, restarting, or offline now)</p></div>
+        <div class="tlkey"><span><i style="background:var(--good)"></i>Online</span><span><i style="background:var(--critical)"></i>Offline</span></div>
+      </div>
+      <div class="tl" id="tl"></div>
+      <div class="tlaxis"><span id="tlFrom"></span><span id="tlTo"></span></div>
+    </div>
+    <div class="grid3">
+      <div class="card pad"><h3>Rows received</h3><p class="cap" id="barsCap">Per hour · expected 30</p><div class="chart" id="cRows"></div></div>
+      <div class="card pad"><h3>Wi-Fi signal</h3><p class="cap">dBm · above −70 is good, below −80 is weak</p><div class="chart" id="cRssi"></div></div>
+      <div class="card pad"><h3>Offline &amp; restart events</h3><p class="cap">Newest first</p><ul class="restarts" id="restarts"></ul></div>
+    </div>
+  </section>
+
+  <section class="sec" id="data">
+    <div class="sechead"><h2>Data table</h2><p>Raw readings exactly as stored in the Google Sheet (gas sensors in volts), newest first</p></div>
+    <div class="card">
+      <div class="tablebar"><span id="tableInfo"></span>
+        <button class="btn" id="csv"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>Download CSV</button></div>
+      <div class="tablewrap" id="tableWrap"><table id="table"></table></div>
+      <div class="more"><button class="btn" id="moreBtn" aria-controls="tableWrap" aria-expanded="false"></button></div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Data: Google Sheet via Apps Script web app · checks for new data every 30 seconds</span>
+    <span>All times in Bangladesh time (UTC+6)</span>
+  </footer>
+</main>
+</div>
+<div id="tip" role="tooltip"></div>
+
+<script>
+'use strict';
+// ====================================================================
+//  Settings
+// ====================================================================
+const API = 'https://script.google.com/macros/s/AKfycbxlpHWDIxMcXTLaNtkjqozZAUWytwfs2AcXxJ77nnm92UChqcm-opXJZIpAvNOZgixwVA/exec';
+const INTERVAL_MS = 120000;           // device samples every 2 min
+const GAP_MS      = 3 * INTERVAL_MS;  // break a line when readings are further apart
+const POLL_MS     = 30000;
+const ONLINE_MS   = 5 * 60000;        // last reading newer than this  -> Online
+const OFFLINE_MS  = 10 * 60000;       // older than this               -> Offline (in between: Delayed)
+const TZ          = 'Asia/Dhaka';
+const TZ_OFF_MS   = 6 * 3600e3;       // UTC+6, no daylight saving
+
+// ====================================================================
+//  Gas concentration (ppm) from the sensor voltage
+//
+//  1. Sensor resistance:  Rs = RL x (Vc - V) / V          (Vc = 5 V module supply)
+//  2. Compare with clean air:  ratio = Rs / R0,  R0 = Rs(clean air) / cleanAirRatio
+//     RL cancels out in the ratio, so the module's load resistor does not matter.
+//  3. Datasheet curve:  ppm = a x ratio^b
+//  Clean-air voltage: CAL_V if set (measure it in fresh air after the 48 h
+//  burn-in), otherwise the cleanest air seen so far (lowest voltage, 2nd percentile).
+// ====================================================================
+const VC = 5.0, MQ_OPEN_V = 0.03;
+const CAL_V = { pm135: null, pm3: null, om135: null, bm4: null };   // e.g. pm135: 0.150
+const CURVES = {                       // a, b from the MQ datasheet curves (MQUnifiedSensor fits)
+  nh3: { a: 102.2,  b: -2.473, clean: 3.6 },            // MQ-135 ammonia
+  co2: { a: 110.47, b: -2.862, clean: 3.6, add: 400 },  // MQ-135 CO2 above the 400 ppm in outdoor air
+  alc: { a: 0.3934, b: -1.504, clean: 60, mul: 531 },   // MQ-3 ethanol, mg/L -> ppm
+  ch4: { a: 1012.7, b: -2.786, clean: 4.4 },            // MQ-4 methane
+};
+const DERIVED = [
+  { key: 'nh3P', src: 'pm135', curve: 'nh3' }, { key: 'co2P', src: 'pm135', curve: 'co2' },
+  { key: 'alcP', src: 'pm3',   curve: 'alc' },
+  { key: 'nh3O', src: 'om135', curve: 'nh3' }, { key: 'co2O', src: 'om135', curve: 'co2' },
+  { key: 'ch4B', src: 'bm4',   curve: 'ch4' },
+];
+const baseV = {};
+function ppm(v, src, c) {
+  const vb = baseV[src];
+  if (v == null || vb == null || v <= MQ_OPEN_V || v >= VC) return null;
+  const ratio = ((VC - v) / v) / ((VC - vb) / vb) * c.clean;
+  let y = c.a * Math.pow(ratio, c.b);
+  if (c.mul) y *= c.mul;
+  if (c.add) y += c.add;
+  return y;
+}
+function derive() {
+  for (const src of Object.keys(CAL_V)) {
+    if (CAL_V[src]) { baseV[src] = CAL_V[src]; continue; }
+    const ok = r => r[src] != null && r[src] > MQ_OPEN_V;
+    let vs = all.filter(r => !r.w && ok(r)).map(r => r[src]);
+    if (!vs.length) vs = all.filter(ok).map(r => r[src]);
+    vs.sort((a, b) => a - b);
+    baseV[src] = vs.length ? vs[Math.floor(vs.length * 0.02)] : null;
+  }
+  for (const r of all) for (const d of DERIVED) r[d.key] = ppm(r[d.src], d.src, CURVES[d.curve]);
+}
+
+const GAS = {
+  nh3: { name: 'Ammonia',        f: 'NH₃', sensor: 'MQ-135', dec: 1, minSpan: 1,
+         why: 'Released when vegetables rot' },
+  co2: { name: 'Carbon dioxide', f: 'CO₂', sensor: 'MQ-135', dec: 0, minSpan: 10,
+         why: 'Vegetables breathe it out; rises as they ripen and spoil' },
+  alc: { name: 'Alcohol',        f: 'ethanol', sensor: 'MQ-3', dec: 2, minSpan: .2,
+         why: 'Produced when potatoes rot without air' },
+  ch4: { name: 'Methane',        f: 'CH₄', sensor: 'MQ-4', dec: 1, minSpan: 5,
+         why: 'Can rise as the vegetable decays' },
+};
+const CHAMBERS = [
+  { id: 'potato',  name: 'Potato',  color: '--s-potato',  sensors: 'MQ-135 · MQ-3 · DHT22',
+    gases: [{ key: 'nh3P', g: 'nh3' }, { key: 'co2P', g: 'co2' }, { key: 'alcP', g: 'alc' }], t: 'pT', h: 'pH' },
+  { id: 'onion',   name: 'Onion',   color: '--s-onion',   sensors: 'MQ-135 · DHT22',
+    gases: [{ key: 'nh3O', g: 'nh3' }, { key: 'co2O', g: 'co2' }], t: 'oT', h: 'oH' },
+  { id: 'brinjal', name: 'Brinjal', color: '--s-brinjal', sensors: 'MQ-4 · DHT22',
+    gases: [{ key: 'ch4B', g: 'ch4' }], t: 'bT', h: 'bH' },
+];
+
+// ====================================================================
+//  State
+// ====================================================================
+let all = [];            // every row loaded, sorted by time
+const seen = new Set();  // row keys, for de-duplication
+let rangeH = 24, withWarmup = false, view = [];
+let fetchOk = null, fetchErr = '', lastFetchOk = 0;   // can this computer reach the Sheet?
+let lastState = null, notify = false, audio = null;
+
+// ====================================================================
+//  Formatting
+// ====================================================================
+const fHM   = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false });
+const fDay  = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, day: 'numeric', month: 'short' });
+const fFull = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
+const fSec  = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+const fISO  = t => { const d = new Date(t + TZ_OFF_MS); return d.toISOString().slice(0, 19).replace('T', ' '); };
+const num = (v, d) => v == null ? '–' : v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+function ago(ms) {
+  const m = Math.round(ms / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return m + ' min ago';
+  const h = Math.floor(m / 60);
+  if (h < 48) return h + ' h ' + (m % 60) + ' min ago';
+  return Math.round(h / 24) + ' days ago';
+}
+function dur(ms) {
+  const m = Math.floor(ms / 60000);
+  if (m < 60) return m + ' min';
+  const h = Math.floor(m / 60);
+  return h < 48 ? h + ' h ' + (m % 60) + ' min' : Math.round(h / 24) + ' days';
+}
+
+// ====================================================================
+//  Data
+// ====================================================================
+function toRow(r) {
+  const n = v => (typeof v === 'number' && isFinite(v) ? v : null);
+  return {
+    t: Date.parse(r[0]),
+    pm135: n(r[1]), pm3: n(r[2]), pT: n(r[3]), pH: n(r[4]),
+    om135: n(r[5]), oT: n(r[6]), oH: n(r[7]),
+    bm4: n(r[8]), bT: n(r[9]), bH: n(r[10]),
+    w: r[11] === 1, rssi: n(r[12]), up: n(r[13]), src: r[14], boot: n(r[15]), seq: n(r[16]), key: String(r[17]),
+  };
+}
+
+async function load(full) {
+  document.getElementById('main').classList.add('loading');
+  try {
+    const last = all.length ? all[all.length - 1].t : 0;
+    const url = full || !last ? API + '?n=20000' : API + '?n=720&since=' + encodeURIComponent(new Date(last).toISOString());
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const j = await res.json();
+    if (!j.ok) throw new Error(j.err || 'server said not ok');
+    let added = 0;
+    for (const raw of j.rows) {
+      const r = toRow(raw);
+      if (!isFinite(r.t) || seen.has(r.key)) continue;
+      seen.add(r.key); all.push(r); added++;
+    }
+    if (added) { all.sort((a, b) => a.t - b.t); derive(); }
+    hideError();
+    fetchOk = true; lastFetchOk = Date.now();
+    document.getElementById('updated').textContent = 'Checked ' + fSec.format(Date.now());
+  } catch (e) {
+    fetchOk = false; fetchErr = e.message;
+    showError('Could not load data from the Google Sheet (' + e.message + '). Showing what was loaded before; retrying every 30 seconds.');
+  } finally {
+    document.getElementById('main').classList.remove('loading');
+    render();
+  }
+}
+function showError(msg) { const el = document.getElementById('err'); el.textContent = msg; el.classList.add('show'); }
+function hideError() { document.getElementById('err').classList.remove('show'); }
+
+// ====================================================================
+//  Rendering — whole page
+// ====================================================================
+function domain() {
+  const now = Date.now();
+  if (!all.length) return [now - 3600e3, now];
+  const first = all[0].t;
+  const t1 = Math.max(now, all[all.length - 1].t);
+  const t0 = rangeH ? Math.max(first, t1 - rangeH * 3600e3) : first;
+  return [Math.min(t0, t1 - 10 * 60000), t1];
+}
+
+function render() {
+  const [t0, t1] = domain();
+  view = all.filter(r => r.t >= t0 && (withWarmup || !r.w));
+  renderStatus();
+  renderChambers();
+  const opt = { rows: view, x0: t0, x1: t1 };
+  renderChamberCharts(opt);
+  lineChart('cRssi', { ...opt, rows: all.filter(r => r.t >= t0), series: [{ key: 'rssi', name: 'RSSI', color: '--s-device' }], unit: 'dBm', dec: 0, minSpan: 10, label: 'Wi-Fi signal', height: 200 });
+  rowsChart(t0, t1);
+  renderHealth(t0, t1);
+  renderTable();
+}
+
+// ---------------------------------------------------------------- device state
+// online   : a reading arrived in the last 5 min
+// delayed  : 5-10 min without a reading (one or two uploads missed)
+// offline  : more than 10 min without a reading
+// unknown  : this computer cannot reach the Google Sheet, so we cannot tell
+function deviceState() {
+  if (fetchOk === null) return 'loading';
+  if (!all.length) return fetchOk ? 'nodata' : 'unknown';
+  if (fetchOk === false && Date.now() - lastFetchOk > 2 * POLL_MS) return 'unknown';
+  const age = Date.now() - all[all.length - 1].t;
+  return age <= ONLINE_MS ? 'online' : age <= OFFLINE_MS ? 'delayed' : 'offline';
+}
+function clock(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  if (s < 60) return s + ' s';
+  const m = Math.floor(s / 60);
+  if (m < 60) return m + ' min ' + String(s % 60).padStart(2, '0') + ' s';
+  const h = Math.floor(m / 60);
+  return h < 48 ? h + ' h ' + String(m % 60).padStart(2, '0') + ' min' : Math.floor(h / 24) + ' d ' + (h % 24) + ' h';
+}
+
+function renderStatus() {
+  const st = deviceState(), last = all[all.length - 1], now = Date.now();
+  const age = last ? now - last.t : 0;
+  const S = {
+    loading: ['', '…', 'Checking the device…', 'Loading data from the Google Sheet.'],
+    nodata:  ['critical', '!', 'No data yet', 'The Sheet has no readings. Is the device powered and is GAS_URL set in config.h?'],
+    online:  ['good', '✓', 'Device online', 'Readings are arriving normally, one every 2 minutes.'],
+    delayed: ['warning', '!', 'Device delayed', `No reading for ${dur(age)}. One or two uploads were missed — it may be reconnecting to Wi-Fi.`],
+    offline: ['critical', '✕', 'Device OFFLINE',
+              `No reading since ${last ? fFull.format(last.t) : '–'} (${dur(age)}).\n` +
+              'Check: power / charger unplugged · Wi-Fi or router down · ESP32 stuck (press RST).\n' +
+              'If only the internet was down, the missing readings will appear here by themselves when it reconnects.'],
+    unknown: ['warning', '?', 'Cannot check the device',
+              `This computer cannot reach the Google Sheet (${fetchErr || 'no internet'}). The device may still be working.` +
+              (last ? ` Last known reading: ${fFull.format(last.t)}.` : '')],
+  }[st];
+  const set = (id, txt) => { document.getElementById(id).textContent = txt; };
+  document.getElementById('banner').className = 'card hero ' + S[0];
+  set('bIco', S[1]); set('bTitle', S[2]); set('bDetail', S[3]);
+  set('bAgo', last ? clock(age) + ' ago' : '–');
+  set('bAt', last ? fFull.format(last.t) : '');
+  if (last && (st === 'online' || st === 'delayed')) {
+    const left = last.t + INTERVAL_MS - now;
+    set('bNext', left > 0 ? 'in ' + clock(left) : 'due now');
+    set('bNextSub', '≈ ' + fHM.format(last.t + INTERVAL_MS));
+  } else { set('bNext', last ? 'overdue' : '–'); set('bNextSub', last ? 'expected every 2 min' : ''); }
+  set('bUp', last && last.up != null ? dur(last.up * 60000) : '–');
+  set('bBoot', last ? 'boot #' + last.boot : '');
+  set('bWifi', last && last.rssi != null ? last.rssi + ' dBm' : '–');
+  set('bWifiQ', last && last.rssi != null
+    ? (last.rssi >= -67 ? 'strong' : last.rssi >= -75 ? 'good' : last.rssi >= -85 ? 'weak' : 'very weak') : '');
+  // compact status chip in the top bar
+  document.getElementById('chip').className = 'chip ' + S[0];
+  set('chipTxt', { online: 'Online', delayed: 'Delayed', offline: 'Offline', unknown: 'Unknown', nodata: 'No data', loading: 'Checking' }[st]);
+  set('chipAgo', last ? clock(age) : '');
+
+  // browser tab: title + coloured dot, so the state is visible from another tab
+  const tag = { online: '🟢 Online', delayed: '🟡 Delayed', offline: '🔴 OFFLINE', unknown: '⚪ Unknown', nodata: '🔴 No data' }[st];
+  document.title = (tag ? tag + ' · ' : '') + 'Veg Life-Cycle Monitor';
+  const col = { online: '#0aac23', delayed: '#fbb315', offline: '#dc3c3d', nodata: '#dc3c3d' }[st] || '#9c9c9c';
+  document.getElementById('fav').href = 'data:image/svg+xml,' + encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="${col}"/></svg>`);
+
+  // alert on a change between online and offline (not on first load)
+  if (lastState && st !== lastState && notify) {
+    if (st === 'offline') alertUser('Device OFFLINE', `No reading since ${fFull.format(last.t)}.`);
+    if (st === 'online' && (lastState === 'offline' || lastState === 'delayed')) alertUser('Device back online', 'Readings are arriving again.');
+  }
+  if (st !== 'loading') lastState = st;
+}
+
+function alertUser(title, body) {
+  try { if (Notification.permission === 'granted') new Notification('Veg monitor: ' + title, { body }); } catch (e) {}
+  if (audio) {                       // two short beeps
+    [0, .35].forEach(d => {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = title.includes('OFFLINE') ? 660 : 990;
+      g.gain.setValueAtTime(.15, audio.currentTime + d); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + d + .25);
+      o.connect(g).connect(audio.destination); o.start(audio.currentTime + d); o.stop(audio.currentTime + d + .26);
+    });
+  }
+}
+
+// offline periods (gaps longer than GAP_MS) and restarts within [t0, t1]
+function events(t0, t1) {
+  const rows = all.filter(r => r.t >= t0);
+  const ev = [];
+  for (let i = 1; i < rows.length; i++) {
+    const a = rows[i - 1], b = rows[i], gap = b.t - a.t, restart = b.boot !== a.boot;
+    if (gap > GAP_MS || restart) ev.push({ from: a.t + INTERVAL_MS, to: b.t, gap, restart, off: gap > GAP_MS, boot: b.boot });
+  }
+  const last = rows[rows.length - 1];
+  if (last && t1 - last.t > OFFLINE_MS) ev.push({ from: last.t + INTERVAL_MS, to: t1, gap: t1 - last.t, off: true, ongoing: true });
+  return ev;
+}
+
+// value nearest to (t - 1 h), for the delta line
+function valueAgo(key, t, back) {
+  const target = t - back;
+  let best = null, bd = Infinity;
+  for (let i = view.length - 1; i >= 0; i--) {
+    const r = view[i];
+    if (r[key] == null) continue;
+    const d = Math.abs(r.t - target);
+    if (d < bd) { bd = d; best = r[key]; }
+    if (r.t < target - 10 * 60000) break;
+  }
+  return bd <= 10 * 60000 ? best : null;
+}
+
+function renderChambers() {
+  const host = document.getElementById('chambers');
+  host.textContent = '';
+  const last = view[view.length - 1];
+  const tile = (c, it) => {
+    const tile = mk('div', 'tile');
+    const l = mk('div', 'lbl'); l.textContent = it.lbl;
+    tile.append(l);
+    if (it.sub) { const s = mk('div', 'sub'); s.textContent = it.sub; tile.append(s); }
+    const v = mk('div', 'val');
+    const cur = last ? last[it.key] : null;
+    v.textContent = num(cur, it.dec);
+    const u = mk('small'); u.textContent = it.unit; v.append(u);
+    const dl = mk('div', 'delta');
+    // compare with 1 h ago; if there is no reading then (device was off),
+    // use the oldest reading of the last hour and say which time it is
+    let prev = last ? valueAgo(it.key, last.t, 3600e3) : null, vs = '1 h ago';
+    if (prev == null && last) {
+      const ref = view.find(r => r.t >= last.t - 3600e3 && r.t <= last.t - 20 * 60000 && r[it.key] != null);
+      if (ref) { prev = ref[it.key]; vs = fHM.format(ref.t); }
+    }
+    if (cur != null && prev != null) {
+      const diff = cur - prev, eps = Math.pow(10, -it.dec) / 2;
+      const arrow = diff > eps ? '▲' : diff < -eps ? '▼' : '■';
+      dl.textContent = Math.abs(diff) <= eps ? `■ no change vs ${vs}`
+                     : `${arrow} ${diff >= 0 ? '+' : '−'}${num(Math.abs(diff), it.dec)} vs ${vs}`;
+      if (it.upBad && diff > eps) dl.classList.add('up-bad');
+      if (it.upBad && diff < -eps) dl.classList.add('down-good');
+    } else dl.textContent = cur == null ? 'no reading' : 'not enough data yet';
+    tile.append(v, dl);
+    return tile;
+  };
+
+  for (const c of CHAMBERS) {
+    const card = mk('div', 'card');
+    const h = mk('div', 'chead');
+    const badge = mk('div', 'badge'); badge.textContent = c.name[0];
+    badge.style.background = `color-mix(in srgb, var(${c.color}) 15%, transparent)`;
+    badge.style.color = `var(${c.color})`;
+    const nm = mk('div'); const n1 = mk('div', 'cname'); n1.textContent = c.name + ' chamber';
+    const n2 = mk('div', 'csens'); n2.textContent = c.sensors;
+    nm.append(n1, n2); h.append(badge, nm);
+    if (last && last.w) { const w = mk('span', 'wu'); w.textContent = 'warm-up'; h.append(w); }
+    card.append(h);
+
+    // gases, by name, in ppm
+    const gas = mk('div', 'tiles gas');
+    gas.style.gridTemplateColumns = `repeat(${c.gases.length}, minmax(0, 1fr))`;
+    for (const x of c.gases) {
+      const g = GAS[x.g];
+      gas.append(tile(c, { key: x.key, lbl: g.name, sub: `${g.f} · ${g.sensor}`, unit: 'ppm', dec: g.dec, upBad: true }));
+    }
+    // climate
+    const clim = mk('div', 'tiles clim');
+    clim.append(tile(c, { key: c.t, lbl: 'Temperature', unit: '°C', dec: 1 }),
+                tile(c, { key: c.h, lbl: 'Humidity', unit: '%', dec: 1 }));
+    card.append(gas, clim); host.append(card);
+  }
+
+  const fmtV = v => v == null ? '–' : v.toFixed(3) + ' V';
+  const auto = Object.keys(CAL_V).some(k => !CAL_V[k]);
+  document.getElementById('calNote').textContent =
+    `Clean-air voltage used — Potato MQ-135: ${fmtV(baseV.pm135)}, Potato MQ-3: ${fmtV(baseV.pm3)}, ` +
+    `Onion MQ-135: ${fmtV(baseV.om135)}, Brinjal MQ-4: ${fmtV(baseV.bm4)}. ` +
+    (auto ? 'Taken automatically from the cleanest air seen so far, so the numbers are relative to that moment. ' +
+            'For fixed values, put the sensors in fresh air for 30 minutes after 2 days of running and enter those voltages in CAL_V in the dashboard file.'
+          : 'Fixed values from a clean-air calibration (CAL_V).');
+}
+
+// graphs for the selected chamber only: each gas, then temperature and humidity
+let selCh = 0;
+function renderChamberCharts(opt) {
+  const c = CHAMBERS[selCh], host = document.getElementById('chCharts');
+  host.textContent = '';
+  const items = [
+    ...c.gases.map(x => { const g = GAS[x.g];
+      return { key: x.key, title: `${g.name} (${g.f})`, cap: `${g.why} · ${g.sensor} · ppm`, unit: 'ppm', dec: g.dec, minSpan: g.minSpan }; }),
+    { key: c.t, title: 'Temperature', cap: 'DHT22 · °C', unit: '°C', dec: 1, minSpan: 2 },
+    { key: c.h, title: 'Humidity', cap: 'DHT22 · % relative humidity', unit: '%', dec: 1, minSpan: 4 },
+  ];
+  items.forEach((it, i) => {
+    const card = mk('div', 'card pad');
+    const h = mk('h3'); const d = mk('span', 'dot'); d.style.background = `var(${c.color})`;
+    h.append(d, document.createTextNode(it.title));
+    const cap = mk('p', 'cap'); cap.textContent = it.cap;
+    const ch = mk('div', 'chart'); ch.id = 'cc' + i;
+    card.append(h, cap, ch); host.append(card);
+  });
+  items.forEach((it, i) => lineChart('cc' + i, { ...opt, unit: it.unit, dec: it.dec, minSpan: it.minSpan, label: `${c.name} ${it.title}`,
+    series: [{ key: it.key, name: it.title, color: c.color }] }));
+}
+
+function renderHealth(t0, t1) {
+  const rows = all.filter(r => r.t >= t0);
+  const first = rows.length ? rows[0].t : t1;
+  const expected = Math.max(1, Math.floor((t1 - first) / INTERVAL_MS));
+  const comp = rows.length ? Math.min(100, Math.round(rows.length / expected * 100)) : 0;
+  const last = all[all.length - 1];
+  const ev = events(t0, t1);
+  const restarts = ev.filter(e => e.restart);
+  const offMs = ev.filter(e => e.off).reduce((s, e) => s + Math.max(0, e.to - Math.max(e.from, first)), 0);
+  const onlinePct = t1 > first ? Math.max(0, Math.round((1 - offMs / (t1 - first)) * 100)) : 0;
+
+  const k = document.getElementById('kpis'); k.textContent = '';
+  const kpi = (lbl, val, unit, note) => {
+    const c = mk('div', 'tile'); const l = mk('div', 'lbl'); l.textContent = lbl;
+    const v = mk('div', 'val'); v.textContent = val; if (unit) { const u = mk('small'); u.textContent = unit; v.append(u); }
+    const n = mk('div', 'delta'); n.textContent = note || '';
+    c.append(l, v, n); k.append(c);
+  };
+  kpi('Rows in range', rows.length.toLocaleString('en-US'), '', `${all.length.toLocaleString('en-US')} loaded in total`);
+  kpi('Data completeness', comp, '%', `${rows.length} of ~${expected} expected`);
+  kpi('Online time', onlinePct, '%', `offline ${dur(offMs)} in this range`);
+  kpi('Restarts', restarts.length, '', 'in this range');
+  kpi('Wi-Fi signal', last && last.rssi != null ? last.rssi : '–', 'dBm', last ? 'latest reading' : '');
+
+  // timeline bar
+  const tl = document.getElementById('tl'); tl.textContent = '';
+  if (rows.length) {
+    const span = t1 - first, pct = t => ((t - first) / span * 100);
+    const segs = []; let cur = first;
+    for (const e of ev.filter(e => e.off)) {
+      const a = Math.max(first, e.from), b = Math.min(t1, e.to);
+      if (a > cur) segs.push(['on', cur, a]);
+      segs.push(['off', a, b, e]); cur = b;
+    }
+    if (cur < t1) segs.push(['on', cur, t1]);
+    for (const [cls, a, b, e] of segs) {
+      const d = mk('div', cls);
+      // 2px surface gap between neighbouring segments
+      d.style.left = `calc(${pct(a)}% + 1px)`; d.style.width = `max(2px, calc(${pct(b) - pct(a)}% - 2px))`;
+      d.tabIndex = 0;
+      const title = `${cls === 'on' ? 'Online' : 'Offline'} · ${fFull.format(a)} – ${e && e.ongoing ? 'now' : fFull.format(b)}`;
+      d.setAttribute('aria-label', title + ' · ' + dur(b - a));
+      const on = ev2 => { const r = d.getBoundingClientRect();
+        showTip(ev2 && ev2.clientX ? ev2.clientX : r.left + r.width / 2, r.top, title,
+          [{ color: cls === 'on' ? '--good' : '--critical', value: dur(b - a), name: e && e.restart ? 'board restarted' : '' }]); };
+      d.addEventListener('pointermove', on); d.addEventListener('focus', () => on());
+      d.addEventListener('pointerleave', hideTip); d.addEventListener('blur', hideTip);
+      tl.append(d);
+    }
+  }
+  document.getElementById('tlFrom').textContent = rows.length ? fFull.format(first) : '';
+  document.getElementById('tlTo').textContent = 'now';
+
+  // event list, newest first
+  const ul = document.getElementById('restarts'); ul.textContent = '';
+  if (!ev.length) { const li = mk('li'); li.textContent = 'No offline periods or restarts in this range.'; ul.append(li); }
+  for (const e of ev.slice(-10).reverse()) {
+    const li = mk('li'); const w = mk('span', 'when'); w.textContent = fFull.format(e.from);
+    const s = mk('span');
+    const tag = mk('span', 'tag ' + (e.off ? 'off' : 'rst')); tag.textContent = e.off ? 'OFFLINE' : 'RESTART';
+    let txt;
+    if (e.ongoing)           txt = `Offline now · ${dur(e.gap)} so far`;
+    else if (e.off && e.restart) txt = `${dur(e.to - e.from)} no data · board restarted (power cut or reset), boot #${e.boot}`;
+    else if (e.off)          txt = `${dur(e.to - e.from)} no data · same boot, board kept running`;
+    else                     txt = `Board restarted, boot #${e.boot} · no data lost`;
+    s.append(tag, document.createTextNode(txt));
+    li.append(w, s); ul.append(li);
+  }
+}
+
+const TABLE_SHORT = 5;
+let tableFull = false, tableSig = '';
+function renderTable() {
+  // skip the rebuild when nothing changed (the full table can be thousands of rows)
+  const sig = [tableFull, view.length, view.length && view[view.length - 1].key, view.length && view[0].key].join('|');
+  if (sig === tableSig) return;
+  tableSig = sig;
+  const tb = document.getElementById('table'); tb.textContent = '';
+  const cols = [
+    ['Time', r => fFull.format(r.t)],
+    ['MQ-135', r => num(r.pm135, 3)], ['MQ-3', r => num(r.pm3, 3)], ['°C', r => num(r.pT, 1)], ['%RH', r => num(r.pH, 1)],
+    ['MQ-135', r => num(r.om135, 3)], ['°C', r => num(r.oT, 1)], ['%RH', r => num(r.oH, 1)],
+    ['MQ-4', r => num(r.bm4, 3)], ['°C', r => num(r.bT, 1)], ['%RH', r => num(r.bH, 1)],
+    ['RSSI', r => num(r.rssi, 0)], ['Boot', r => r.boot ?? '–'], ['Warm-up', r => r.w ? 'yes' : ''],
+  ];
+  const thead = mk('thead');
+  const g = mk('tr', 'grp');
+  [['', 1], ['Potato', 4], ['Onion', 3], ['Brinjal', 3], ['Device', 3]].forEach(([n, s]) => { const th = mk('th'); th.colSpan = s; th.textContent = n; g.append(th); });
+  const hr = mk('tr', 'cols'); cols.forEach(([n]) => { const th = mk('th'); th.textContent = n; hr.append(th); });
+  thead.append(g, hr); tb.append(thead);
+  const body = mk('tbody');
+  const shown = (tableFull ? view : view.slice(-TABLE_SHORT)).slice().reverse();
+  for (const r of shown) {
+    const tr = mk('tr');
+    cols.forEach(([, f]) => { const td = mk('td'); td.textContent = f(r); tr.append(td); });
+    body.append(tr);
+  }
+  if (!shown.length) { const tr = mk('tr'); const td = mk('td'); td.colSpan = cols.length; td.textContent = 'No readings in this range.'; tr.append(td); body.append(tr); }
+  tb.append(body);
+
+  const n = view.length.toLocaleString('en-US');
+  document.getElementById('tableInfo').textContent = tableFull ? `All ${n} rows in this range.`
+    : view.length > TABLE_SHORT ? `Latest ${TABLE_SHORT} of ${n} rows.` : `${n} rows.`;
+  document.getElementById('tableWrap').classList.toggle('full', tableFull);
+  const mb = document.getElementById('moreBtn');
+  mb.hidden = view.length <= TABLE_SHORT && !tableFull;
+  mb.textContent = tableFull ? '▴ Show less' : `▾ See more · all ${n} rows`;
+  mb.setAttribute('aria-expanded', tableFull);
+}
+
+function downloadCsv() {
+  const head = ['timestamp_dhaka', 'potato_mq135_V', 'potato_mq3_V', 'potato_temp_C', 'potato_hum_pct', 'onion_mq135_V', 'onion_temp_C', 'onion_hum_pct',
+                'brinjal_mq4_V', 'brinjal_temp_C', 'brinjal_hum_pct', 'warmup', 'rssi_dBm', 'uptime_min', 'time_source', 'boot', 'seq'];
+  const lines = [head.join(',')];
+  for (const r of view) lines.push([fISO(r.t), r.pm135, r.pm3, r.pT, r.pH, r.om135, r.oT, r.oH, r.bm4, r.bT, r.bH,
+                                    r.w ? 1 : 0, r.rssi, r.up, r.src, r.boot, r.seq].map(v => v ?? '').join(','));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+  a.download = 'veg_spoilage_' + fISO(Date.now()).slice(0, 10) + '.csv';
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// ====================================================================
+//  Chart helpers
+// ====================================================================
+const SVGNS = 'http://www.w3.org/2000/svg';
+function mk(tag, cls) { const e = document.createElement(tag); if (cls) e.className = cls; return e; }
+function sv(tag, attrs, parent) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.append(e);
+  return e;
+}
+function niceTicks(lo, hi, n) {
+  const raw = (hi - lo) / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), e = raw / mag;
+  const step = (e >= 7.5 ? 10 : e >= 3.5 ? 5 : e >= 1.5 ? 2 : 1) * mag;
+  const a = Math.floor(lo / step) * step, b = Math.ceil(hi / step) * step, out = [];
+  for (let v = a; v <= b + step / 2; v += step) out.push(+v.toFixed(10));
+  return { ticks: out, dec: Math.max(0, -Math.floor(Math.log10(step) + 1e-9)) };
+}
+const TSTEPS = [1, 2, 5, 10, 15, 30, 60, 120, 180, 360, 720, 1440, 2880, 10080].map(m => m * 60000);
+function timeTicks(t0, t1, maxN) {
+  const step = TSTEPS.find(s => (t1 - t0) / s <= maxN) || TSTEPS[TSTEPS.length - 1];
+  const out = [];
+  for (let t = Math.ceil((t0 + TZ_OFF_MS) / step) * step - TZ_OFF_MS; t <= t1; t += step) {
+    const midnight = (t + TZ_OFF_MS) % 86400e3 === 0;
+    out.push({ t, label: step >= 86400e3 || midnight ? fDay.format(t) : fHM.format(t), strong: midnight });
+  }
+  return out;
+}
+function nearest(rows, t) {
+  let lo = 0, hi = rows.length - 1;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (rows[mid].t < t) lo = mid; else hi = mid; }
+  return Math.abs(rows[lo].t - t) <= Math.abs(rows[hi].t - t) ? lo : hi;
+}
+
+const tip = document.getElementById('tip');
+function showTip(x, y, title, items) {
+  tip.textContent = '';
+  const t = mk('div', 't'); t.textContent = title; tip.append(t);
+  for (const it of items) {
+    const r = mk('div', 'r'); const i = mk('i'); i.style.background = `var(${it.color})`;
+    const b = mk('b'); b.textContent = it.value; const s = mk('span'); s.textContent = it.name;
+    r.append(i, b, s); tip.append(r);
+  }
+  tip.style.display = 'block';
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let left = x + 14, top = y - h - 10;
+  if (left + w > innerWidth - 8) left = x - w - 14;
+  if (top < 8) top = y + 16;
+  tip.style.left = left + 'px'; tip.style.top = top + 'px';
+}
+function hideTip() { tip.style.display = 'none'; }
+
+function legend(host, series, box) {
+  if (series.length < 2) return;
+  const lg = mk('div', 'legend');
+  for (const s of series) {
+    const it = mk('span'); const i = mk('i', box ? 'box' : ''); i.style.background = `var(${s.color})`;
+    it.append(i, document.createTextNode(s.name)); lg.append(it);
+  }
+  host.append(lg);
+}
+
+// ---------------------------------------------------------------- line chart
+function lineChart(id, o) {
+  const host = document.getElementById(id);
+  host.textContent = '';
+  legend(host, o.series, false);
+  const rows = o.rows.filter(r => o.series.some(s => r[s.key] != null));
+  if (!rows.length) { const e = mk('div', 'empty'); e.textContent = 'No readings in this range.'; host.append(e); return; }
+
+  const W = Math.max(260, host.clientWidth), H = o.height || 220;
+  const m = { l: 46, r: 62, t: 10, b: 26 };
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  let lo = Infinity, hi = -Infinity;
+  for (const r of rows) for (const s of o.series) { const v = r[s.key]; if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }
+  if (hi - lo < o.minSpan) { const c = (hi + lo) / 2; lo = c - o.minSpan / 2; hi = c + o.minSpan / 2; }
+  const yt = niceTicks(lo, hi, 4), y0 = yt.ticks[0], y1 = yt.ticks[yt.ticks.length - 1];
+  const x = t => m.l + (t - o.x0) / (o.x1 - o.x0) * pw;
+  const y = v => m.t + (1 - (v - y0) / (y1 - y0)) * ph;
+
+  const svg = sv('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img', tabindex: 0,
+                          'aria-label': `${o.label} chart. Use left and right arrow keys to read values.` });
+  host.append(svg);
+  // grid + y ticks
+  for (const v of yt.ticks) {
+    sv('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), style: 'stroke:var(--grid);stroke-width:1' }, svg);
+    const tx = sv('text', { x: m.l - 8, y: y(v) + 4, 'text-anchor': 'end', class: 'tick' }, svg);
+    tx.textContent = num(v, yt.dec);
+  }
+  sv('line', { x1: m.l, x2: W - m.r, y1: H - m.b + .5, y2: H - m.b + .5, style: 'stroke:var(--axis);stroke-width:1' }, svg);
+  for (const tk of timeTicks(o.x0, o.x1, Math.max(2, Math.floor(pw / 70)))) {
+    const tx = sv('text', { x: x(tk.t), y: H - 8, 'text-anchor': 'middle', class: 'tick' }, svg);
+    if (tk.strong) tx.style.fontWeight = '600';
+    tx.textContent = tk.label;
+  }
+  // lines (broken where readings are missing)
+  const ends = [];
+  for (const s of o.series) {
+    let d = '', prevT = null, lastR = null;
+    for (const r of rows) {
+      const v = r[s.key];
+      if (v == null) { prevT = null; continue; }
+      d += (prevT == null || r.t - prevT > GAP_MS ? 'M' : 'L') + x(r.t).toFixed(1) + ',' + y(v).toFixed(1);
+      prevT = r.t; lastR = r;
+    }
+    sv('path', { d, style: `fill:none;stroke:var(${s.color});stroke-width:2;stroke-linejoin:round;stroke-linecap:round` }, svg);
+    // a lone point (no neighbours) would be invisible as a path: give it a small dot
+    if (lastR) ends.push({ s, r: lastR, v: lastR[s.key] });
+  }
+  for (const e of ends) sv('circle', { cx: x(e.r.t), cy: y(e.v), r: 4, style: `fill:var(${e.s.color});stroke:var(--surface);stroke-width:2` }, svg);
+  // end labels only if they do not collide (otherwise legend + tooltip carry it)
+  const ys = ends.map(e => y(e.v)).sort((a, b) => a - b);
+  const clash = ys.some((v, i) => i && v - ys[i - 1] < 13);
+  if (!clash) for (const e of ends) {
+    const tx = sv('text', { x: x(e.r.t) + 9, y: y(e.v) + 4, class: 'endlbl' }, svg);
+    tx.textContent = num(e.v, o.dec) + (o.unit === '%' ? '%' : '');
+  }
+
+  // crosshair + tooltip
+  const g = sv('g', { style: 'display:none' }, svg);
+  const cross = sv('line', { y1: m.t, y2: H - m.b, style: 'stroke:var(--axis);stroke-width:1' }, g);
+  const dots = o.series.map(s => sv('circle', { r: 4, style: `fill:var(${s.color});stroke:var(--surface);stroke-width:2` }, g));
+  const hit = sv('rect', { x: m.l, y: m.t, width: pw + 8, height: ph, style: 'fill:transparent;cursor:crosshair' }, svg);
+  let cur = rows.length - 1;
+  const show = (i, cx, cy) => {
+    cur = i; const r = rows[i], px = x(r.t);
+    g.style.display = ''; cross.setAttribute('x1', px); cross.setAttribute('x2', px);
+    o.series.forEach((s, k) => {
+      const v = r[s.key];
+      dots[k].style.display = v == null ? 'none' : '';
+      if (v != null) { dots[k].setAttribute('cx', px); dots[k].setAttribute('cy', y(v)); }
+    });
+    const box = svg.getBoundingClientRect();
+    showTip(cx ?? box.left + px, cy ?? box.top + m.t + 20, fFull.format(r.t) + (r.w ? ' · warm-up' : ''),
+      o.series.map(s => ({ color: s.color, name: s.name, value: r[s.key] == null ? '–' : num(r[s.key], o.dec) + ' ' + o.unit })));
+  };
+  const hide = () => { g.style.display = 'none'; hideTip(); };
+  hit.addEventListener('pointermove', ev => {
+    const box = svg.getBoundingClientRect();
+    const t = o.x0 + (ev.clientX - box.left - m.l) / pw * (o.x1 - o.x0);
+    show(nearest(rows, t), ev.clientX, ev.clientY);
+  });
+  hit.addEventListener('pointerleave', hide);
+  svg.addEventListener('blur', hide);
+  svg.addEventListener('focus', () => show(cur));
+  svg.addEventListener('keydown', ev => {
+    if (ev.key === 'ArrowLeft')  { ev.preventDefault(); show(Math.max(0, cur - 1)); }
+    if (ev.key === 'ArrowRight') { ev.preventDefault(); show(Math.min(rows.length - 1, cur + 1)); }
+    if (ev.key === 'Escape') hide();
+  });
+}
+
+// ---------------------------------------------------------------- rows-per-bucket bars
+function rowsChart(t0, t1) {
+  const host = document.getElementById('cRows');
+  host.textContent = '';
+  const byDay = t1 - t0 > 3 * 86400e3;
+  const bucket = byDay ? 86400e3 : 3600e3;
+  const expected = bucket / INTERVAL_MS;
+  document.getElementById('barsCap').textContent = `Per ${byDay ? 'day' : 'hour'} · expected ${expected}`;
+  const b0 = Math.floor((t0 + TZ_OFF_MS) / bucket) * bucket - TZ_OFF_MS;
+  const n = Math.ceil((t1 - b0) / bucket);
+  const counts = new Array(n).fill(0);
+  for (const r of all) if (r.t >= b0) { const i = Math.floor((r.t - b0) / bucket); if (i >= 0 && i < n) counts[i]++; }
+
+  const W = Math.max(260, host.clientWidth), H = 200, m = { l: 40, r: 14, t: 10, b: 26 };
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const yt = niceTicks(0, Math.max(expected, ...counts), 4), y1 = yt.ticks[yt.ticks.length - 1];
+  const band = pw / n, bw = Math.max(1, Math.min(24, band - 2));
+  const y = v => m.t + (1 - v / y1) * ph;
+  const svg = sv('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Rows received per ' + (byDay ? 'day' : 'hour') });
+  host.append(svg);
+  for (const v of yt.ticks) {
+    sv('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), style: 'stroke:var(--grid);stroke-width:1' }, svg);
+    sv('text', { x: m.l - 8, y: y(v) + 4, 'text-anchor': 'end', class: 'tick' }, svg).textContent = v;
+  }
+  // expected level
+  sv('line', { x1: m.l, x2: W - m.r, y1: y(expected), y2: y(expected), style: 'stroke:var(--text-2);stroke-width:1' }, svg);
+  const lbl = sv('text', { x: W - m.r, y: y(expected) - 4, 'text-anchor': 'end', class: 'tick' }, svg);
+  lbl.textContent = 'expected ' + expected;
+  sv('line', { x1: m.l, x2: W - m.r, y1: H - m.b + .5, y2: H - m.b + .5, style: 'stroke:var(--axis);stroke-width:1' }, svg);
+  for (const tk of timeTicks(b0, b0 + n * bucket, Math.max(2, Math.floor(pw / 90)))) if (tk.t < b0 + n * bucket)
+    sv('text', { x: m.l + (tk.t - b0) / bucket * band + band / 2, y: H - 8, 'text-anchor': 'middle', class: 'tick' }, svg).textContent = tk.label;
+
+  counts.forEach((c, i) => {
+    const cx = m.l + i * band + band / 2;
+    if (c > 0) {
+      const top = y(c), h = H - m.b - top, rr = Math.min(4, bw / 2, h);
+      const x0 = cx - bw / 2, x1 = cx + bw / 2, yb = H - m.b;
+      // rounded data end, square at the baseline
+      const d = `M${x0},${yb}V${top + rr}Q${x0},${top} ${x0 + rr},${top}H${x1 - rr}Q${x1},${top} ${x1},${top + rr}V${yb}Z`;
+      sv('path', { d, style: 'fill:var(--s-device)' }, svg);
+    }
+    const start = b0 + i * bucket, inProgress = start + bucket > Date.now();
+    const hit = sv('rect', { x: m.l + i * band, y: m.t, width: band, height: ph, style: 'fill:transparent', tabindex: 0,
+                             'aria-label': `${byDay ? fDay.format(start) : fFull.format(start)}: ${c} rows` }, svg);
+    const on = ev => {
+      hit.style.fill = 'var(--wash)';
+      const box = hit.getBoundingClientRect();
+      showTip(ev && ev.clientX ? ev.clientX : box.left + box.width / 2, ev && ev.clientY ? ev.clientY : box.top + 20,
+        (byDay ? fDay.format(start) : fFull.format(start) + '–' + fHM.format(start + bucket)) + (inProgress ? ' · in progress' : ''),
+        [{ color: '--s-device', value: c + ' rows', name: `of ${expected} expected` }]);
+    };
+    const off = () => { hit.style.fill = 'transparent'; hideTip(); };
+    hit.addEventListener('pointermove', on); hit.addEventListener('pointerleave', off);
+    hit.addEventListener('focus', () => on()); hit.addEventListener('blur', off);
+  });
+}
+
+// ====================================================================
+//  Controls
+// ====================================================================
+document.querySelectorAll('#range button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#range button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  rangeH = +b.dataset.h; render();
+}));
+document.querySelectorAll('#chTabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#chTabs button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  selCh = +b.dataset.c;
+  const [t0, t1] = domain();
+  renderChamberCharts({ rows: view, x0: t0, x1: t1 });
+}));
+document.getElementById('warmup').addEventListener('change', e => { withWarmup = e.target.checked; render(); });
+document.getElementById('refresh').addEventListener('click', () => load(false));
+document.getElementById('csv').addEventListener('click', downloadCsv);
+document.getElementById('moreBtn').addEventListener('click', () => {
+  tableFull = !tableFull;
+  renderTable();
+  const wrap = document.getElementById('tableWrap');
+  wrap.scrollTop = 0;
+  if (!tableFull) wrap.closest('.card').scrollIntoView({ block: 'nearest' });
+});
+document.getElementById('themeBtn').addEventListener('click', () => {
+  const dark = getComputedStyle(document.getElementById('root')).colorScheme === 'dark';
+  const next = dark ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('veg-theme', next); } catch (e) {}
+});
+try { const t = localStorage.getItem('veg-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+
+const nb = document.getElementById('notifyBtn');
+const setNotify = v => { notify = v; nb.classList.toggle('on', v); nb.setAttribute('aria-pressed', v);
+                         nb.title = v ? 'Alerts on — click to turn off' : 'Alert me: pop-up and sound when the device goes offline or comes back (while this page is open)';
+                         try { localStorage.setItem('veg-notify', v ? '1' : ''); } catch (e) {} };
+nb.addEventListener('click', async () => {
+  if (notify) return setNotify(false);
+  try { audio = audio || new AudioContext(); } catch (e) {}
+  try { if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission(); } catch (e) {}
+  setNotify(true);
+  alertUser('alerts are on', 'You will get a pop-up and a beep when the device goes offline or comes back.');
+});
+try { if (localStorage.getItem('veg-notify')) setNotify(true); } catch (e) {}   // sound needs one click after reload
+
+// highlight the section in view in the top navigation
+const navLinks = [...document.querySelectorAll('.nav a')];
+const secs = [...document.querySelectorAll('section.sec')], inView = new Set();
+const secObs = new IntersectionObserver(entries => {
+  for (const e of entries) e.isIntersecting ? inView.add(e.target.id) : inView.delete(e.target.id);
+  const cur = secs.find(s => inView.has(s.id));     // the first one in page order
+  if (cur) navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + cur.id));
+}, { rootMargin: '-80px 0px -55% 0px' });
+secs.forEach(s => secObs.observe(s));
+
+let rT; addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(render, 150); });
+load(true);
+setInterval(() => load(false), POLL_MS);
+setInterval(renderStatus, 1000);     // live "last reading … ago" counter
+// a page left open in a background tab may be throttled: re-check as soon as it is shown again
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(false); });
+</script>
+</body>
+</html>
