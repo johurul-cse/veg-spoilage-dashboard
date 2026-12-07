@@ -87,11 +87,25 @@ svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-widt
 
 /* ================= page ================= */
 main { padding-top: 22px; padding-bottom: 40px; }
-.pagehead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 20px; margin-bottom: 16px; }
-.pagehead h1 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; margin: 0; }
-.pagehead p { font-size: 13px; color: var(--text-2); margin: 4px 0 0; }
+.pagehead { position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+            gap: 14px 24px; margin-bottom: 16px; padding: 24px 26px; border-radius: 16px; color: #fff;
+            background: radial-gradient(120% 140% at 100% 0%, #3f9b4a 0%, transparent 55%),
+                        linear-gradient(135deg, #14532d 0%, #1b5e20 45%, #2e7d32 100%); }
+.pagehead::after { content: ""; position: absolute; right: -40px; bottom: -70px; width: 260px; height: 260px; border-radius: 50%;
+                   border: 36px solid rgba(255,255,255,.06); pointer-events: none; }
+.phtext { max-width: 820px; position: relative; z-index: 1; }
+.pagehead h1 { font-size: clamp(19px, 2.4vw, 26px); font-weight: 750; letter-spacing: -.02em; margin: 4px 0 0; line-height: 1.25; }
+.pagehead p { font-size: 13px; color: rgba(255,255,255,.78); margin: 6px 0 0; }
+.eyebrow.light { color: rgba(255,255,255,.72); }
+.phside { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; position: relative; z-index: 1; }
+.livepill { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; padding: 6px 12px; border-radius: 999px;
+            background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); }
+.livepill i, .livetag i { width: 8px; height: 8px; border-radius: 50%; background: #7cf08a; animation: blink 1.8s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: .35; } }
+.startday { font-size: 12.5px; color: rgba(255,255,255,.85); font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) { .pagehead { padding: 18px; } .phside { align-items: flex-start; } }
 
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); min-width: 0; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); min-width: 0; }
 .pad { padding: 16px 18px 12px; }
 
 /* ================= device status panel ================= */
@@ -120,12 +134,33 @@ main { padding-top: 22px; padding-bottom: 40px; }
                             .hstats > div:nth-child(n+3) { border-top: 1px solid var(--grid); } }
 
 /* ================= toolbar ================= */
-.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 8px; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 8px; padding: 10px 12px;
+           position: sticky; top: 68px; z-index: 15; }
+.pnav { display: flex; align-items: center; gap: 6px; }
+.pnav.all .ibtn, .pnav.all .pcur svg { display: none; }
+.pnav.all .pcur { pointer-events: none; }
+.pnav .ibtn:disabled { opacity: .35; cursor: default; background: var(--surface); }
+.pcur { position: relative; display: inline-flex; align-items: center; gap: 10px; padding: 4px 12px; border-radius: 9px; cursor: pointer;
+        border: 1px solid var(--border); min-height: 38px; }
+.pcur:hover { background: var(--wash); }
+.pcur span { display: flex; flex-direction: column; line-height: 1.2; min-width: 120px; }
+.pcur b { font-size: 14px; font-weight: 700; }
+.pcur small { font-size: 11.5px; color: var(--text-2); white-space: nowrap; }
+.pcur svg { color: var(--text-2); }
+.pcur input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; border: 0; padding: 0; }
+.pcur input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.btn.small { padding: 5px 10px; font-size: 12.5px; box-shadow: none; }
+.btn[hidden], .livetag[hidden] { display: none; }
+.livetag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--delta-good);
+           padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--good) 12%, transparent); }
+.livetag i { background: var(--good); }
+@media (max-width: 700px) { .toolbar { position: static; } .pnav { flex-wrap: wrap; } .toolbar .check, .toolbar .updated { order: 5; } }
 .tlabel { font-size: 12.5px; color: var(--text-2); }
 .seg { display: inline-flex; background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 3px; box-shadow: var(--shadow); }
 .seg button { border: 0; background: none; padding: 5px 12px; border-radius: 6px; font-size: 13px; cursor: pointer; color: var(--text-2); }
 .seg button:hover { background: var(--wash); color: var(--text); }
-.seg button[aria-pressed="true"] { background: var(--text); color: var(--surface); font-weight: 600; }
+.seg button[aria-pressed="true"] { background: var(--brand); color: #fff; font-weight: 600; }
+.seg:not(.tabs) button { padding: 7px 16px; font-size: 13.5px; }
 .check { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--text-2); cursor: pointer; }
 .check input { accent-color: var(--text); width: 15px; height: 15px; margin: 0; }
 .spacer { flex: 1; }
@@ -140,7 +175,8 @@ main { padding-top: 22px; padding-bottom: 40px; }
 /* ================= sections ================= */
 .sec { padding-top: 22px; }
 .sechead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin-bottom: 12px; }
-.sechead h2 { font-size: 16px; font-weight: 650; letter-spacing: -.01em; margin: 0; }
+.sechead h2 { font-size: 17px; font-weight: 700; letter-spacing: -.01em; margin: 0; display: flex; align-items: center; gap: 9px; }
+.sechead h2::before { content: ""; width: 4px; height: 17px; border-radius: 2px; background: var(--brand); }
 .sechead p { font-size: 12.5px; color: var(--text-2); margin: 0; }
 .card h3 { font-size: 13.5px; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 8px; }
 .card .cap { font-size: 12px; color: var(--text-2); margin: 3px 0 10px; }
@@ -156,7 +192,12 @@ main { padding-top: 22px; padding-bottom: 40px; }
 .cname { font-size: 14.5px; font-weight: 650; }
 .csens { font-size: 11.5px; color: var(--text-2); margin-top: 1px; }
 .wu { font-size: 11px; color: var(--text-2); border: 1px solid var(--border); border-radius: 999px; padding: 2px 8px; margin-left: auto; font-weight: 500; }
-#chambers .card { display: flex; flex-direction: column; }
+#chambers .card { display: flex; flex-direction: column; overflow: hidden; }
+.card.chamber { border-top: 3px solid var(--acc); }
+.badge { font-size: 19px; }
+.val.fresh { animation: fresh 1.6s ease-out; }
+@keyframes fresh { 0% { color: var(--delta-good); transform: translateY(-2px); } 100% { color: inherit; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .val.fresh, .livepill i, .livetag i { animation: none; } }
 #chambers .tiles.gas { flex: 1; }
 .tabs { margin-bottom: 12px; }
 .tabs button { display: inline-flex; align-items: center; gap: 7px; padding: 6px 16px; }
@@ -193,6 +234,8 @@ main { padding-top: 22px; padding-bottom: 40px; }
 .legend i { display: inline-block; width: 14px; height: 2px; border-radius: 1px; vertical-align: middle; margin-right: 6px; }
 .empty { font-size: 13px; color: var(--text-2); padding: 40px 0; text-align: center; }
 .tick { font-size: 11px; fill: var(--text-2); font-variant-numeric: tabular-nums; }
+.axtitle { font-size: 11px; fill: var(--text-2); font-weight: 600; letter-spacing: .01em; }
+.nowlbl { font-size: 10px; fill: var(--text-3); }
 .endlbl { font-size: 11.5px; fill: var(--text); font-weight: 600; }
 #tip { position: fixed; pointer-events: none; z-index: 30; background: var(--surface); color: var(--text);
        border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px;
@@ -297,12 +340,17 @@ footer { border-top: 1px solid var(--border); margin-top: 36px; padding: 16px 0 
 </div>
 
 <main class="wrap" id="main">
-  <div class="pagehead">
-    <div>
+  <header class="pagehead">
+    <div class="phtext">
+      <div class="eyebrow light">Spoilage research · live monitor</div>
       <h1>IoT Based Smart AI Brain for Predicting Life Cycle of Vegetable</h1>
       <p>Potato, onion and brinjal storage chambers · ESP32-S3 sensor node · one reading every 2 minutes</p>
     </div>
-  </div>
+    <div class="phside">
+      <span class="livepill"><i></i>Live · updates by itself</span>
+      <span class="startday" id="startDay"></span>
+    </div>
+  </header>
 
   <section class="card hero" id="banner" role="status" aria-live="polite">
     <div class="hstate">
@@ -321,24 +369,33 @@ footer { border-top: 1px solid var(--border); margin-top: 36px; padding: 16px 0 
     </dl>
   </section>
 
-  <div class="toolbar" role="toolbar" aria-label="Filters">
-    <span class="tlabel">Time range</span>
-    <div class="seg" id="range" aria-label="Time range">
-      <button data-h="1">1 h</button>
-      <button data-h="6">6 h</button>
-      <button data-h="24" aria-pressed="true">24 h</button>
-      <button data-h="168">7 days</button>
-      <button data-h="0">All</button>
+  <div class="card toolbar" role="toolbar" aria-label="Time period">
+    <div class="seg" id="range" aria-label="Show one">
+      <button data-p="day" aria-pressed="true">Day</button>
+      <button data-p="week">Week</button>
+      <button data-p="month">Month</button>
+      <button data-p="all">All</button>
     </div>
-    <label class="check"><input type="checkbox" id="warmup"> Include warm-up rows</label>
+    <div class="pnav" id="pNav">
+      <button class="ibtn" id="pPrev" title="Previous" aria-label="Previous period"><svg class="i" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+      <label class="pcur" title="Pick a date">
+        <span><b id="pLabel">Day 1</b><small id="pSub"></small></span>
+        <svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+        <input type="date" id="pDate" aria-label="Pick a date">
+      </label>
+      <button class="ibtn" id="pNext" title="Next" aria-label="Next period"><svg class="i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button class="btn small" id="pNow">Today</button>
+      <span class="livetag" id="pLive"><i></i>Live</span>
+    </div>
     <span class="spacer"></span>
+    <label class="check"><input type="checkbox" id="warmup"> Include warm-up rows</label>
     <span class="updated" id="updated"></span>
     <button class="btn" id="refresh"><svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Refresh</button>
   </div>
   <div class="error" id="err"></div>
 
   <section class="sec" id="overview">
-    <div class="sechead"><h2>Chambers</h2><p>Gas in ppm (parts per million — how many gas particles in every million particles of air) · change compared with 1 hour earlier</p></div>
+    <div class="sechead"><h2>Chambers right now</h2><p>Latest reading · gas in ppm (parts per million — gas particles in every million particles of air) · change compared with 1 hour earlier</p></div>
     <div class="grid3" id="chambers"></div>
     <details class="card how">
       <summary>How are these gas numbers calculated?</summary>
@@ -367,7 +424,7 @@ footer { border-top: 1px solid var(--border); margin-top: 36px; padding: 16px 0 
   </section>
 
   <section class="sec" id="graphs">
-    <div class="sechead"><h2>Chamber graphs</h2><p>Pick a chamber · one graph per measurement · gaps = no data received</p></div>
+    <div class="sechead"><h2>Chamber graphs</h2><p><span id="avgNote"></span> · gaps = no data received</p></div>
     <div class="seg tabs" id="chTabs" role="tablist" aria-label="Chamber">
       <button role="tab" data-c="0" aria-pressed="true"><span class="dot" style="background:var(--s-potato)"></span>Potato</button>
       <button role="tab" data-c="1"><span class="dot" style="background:var(--s-onion)"></span>Onion</button>
@@ -377,7 +434,7 @@ footer { border-top: 1px solid var(--border); margin-top: 36px; padding: 16px 0 
   </section>
 
   <section class="sec" id="device">
-    <div class="sechead"><h2>Device health</h2><p>Connection and data completeness for the selected range</p></div>
+    <div class="sechead"><h2>Device health</h2><p>Connection and data completeness for the selected period</p></div>
     <div class="card kpis" id="kpis"></div>
     <div class="card pad" style="margin-bottom:14px">
       <div class="tlhead">
@@ -389,7 +446,7 @@ footer { border-top: 1px solid var(--border); margin-top: 36px; padding: 16px 0 
     </div>
     <div class="grid3">
       <div class="card pad"><h3>Rows received</h3><p class="cap" id="barsCap">Per hour · expected 30</p><div class="chart" id="cRows"></div></div>
-      <div class="card pad"><h3>Wi-Fi signal</h3><p class="cap">dBm · above −70 is good, below −80 is weak</p><div class="chart" id="cRssi"></div></div>
+      <div class="card pad"><h3>Wi-Fi signal</h3><p class="cap">Above −70 dBm is good, below −80 dBm is weak</p><div class="chart" id="cRssi"></div></div>
       <div class="card pad"><h3>Offline &amp; restart events</h3><p class="cap">Newest first</p><ul class="restarts" id="restarts"></ul></div>
     </div>
   </section>
@@ -405,7 +462,7 @@ footer { border-top: 1px solid var(--border); margin-top: 36px; padding: 16px 0 
   </section>
 
   <footer>
-    <span>Data: Google Sheet via Apps Script web app · checks for new data every 30 seconds</span>
+    <span>Data: Google Sheet via Apps Script web app · checks for new data every 20 seconds</span>
     <span>All times in Bangladesh time (UTC+6)</span>
   </footer>
 </main>
@@ -420,7 +477,7 @@ footer { border-top: 1px solid var(--border); margin-top: 36px; padding: 16px 0 
 const API = 'https://script.google.com/macros/s/AKfycbxlpHWDIxMcXTLaNtkjqozZAUWytwfs2AcXxJ77nnm92UChqcm-opXJZIpAvNOZgixwVA/exec';
 const INTERVAL_MS = 120000;           // device samples every 2 min
 const GAP_MS      = 3 * INTERVAL_MS;  // break a line when readings are further apart
-const POLL_MS     = 30000;
+const POLL_MS     = 20000;          // the device sends every 2 min; check often so a new row shows within ~20 s
 const ONLINE_MS   = 5 * 60000;        // last reading newer than this  -> Online
 const OFFLINE_MS  = 10 * 60000;       // older than this               -> Offline (in between: Delayed)
 const TZ          = 'Asia/Dhaka';
@@ -483,11 +540,11 @@ const GAS = {
          why: 'Can rise as the vegetable decays' },
 };
 const CHAMBERS = [
-  { id: 'potato',  name: 'Potato',  color: '--s-potato',  sensors: 'MQ-135 · MQ-3 · DHT22',
+  { id: 'potato',  name: 'Potato',  emoji: '🥔',  color: '--s-potato',  sensors: 'MQ-135 · MQ-3 · DHT22',
     gases: [{ key: 'nh3P', g: 'nh3' }, { key: 'co2P', g: 'co2' }, { key: 'alcP', g: 'alc' }], t: 'pT', h: 'pH' },
-  { id: 'onion',   name: 'Onion',   color: '--s-onion',   sensors: 'MQ-135 · DHT22',
+  { id: 'onion',   name: 'Onion',   emoji: '🧅',   color: '--s-onion',   sensors: 'MQ-135 · DHT22',
     gases: [{ key: 'nh3O', g: 'nh3' }, { key: 'co2O', g: 'co2' }], t: 'oT', h: 'oH' },
-  { id: 'brinjal', name: 'Brinjal', color: '--s-brinjal', sensors: 'MQ-4 · DHT22',
+  { id: 'brinjal', name: 'Brinjal', emoji: '🍆', color: '--s-brinjal', sensors: 'MQ-4 · DHT22',
     gases: [{ key: 'ch4B', g: 'ch4' }], t: 'bT', h: 'bH' },
 ];
 
@@ -496,7 +553,50 @@ const CHAMBERS = [
 // ====================================================================
 let all = [];            // every row loaded, sorted by time
 const seen = new Set();  // row keys, for de-duplication
-let rangeH = 24, withWarmup = false, view = [];
+let withWarmup = false, view = [], live = [];   // view = rows in the chosen period, live = all rows (for "now")
+
+// ---------- time period: one calendar day, one 7-day week of the experiment, one calendar month, or all
+const DAY = 86400e3;
+let period = 'day';      // 'day' | 'week' | 'month' | 'all'
+let anchor = null;       // a time inside the chosen period; null = the current one (follows new data)
+const dayStart = t => Math.floor((t + TZ_OFF_MS) / DAY) * DAY - TZ_OFF_MS;           // Dhaka midnight
+const ymd = t => { const d = new Date(t + TZ_OFF_MS); return [d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()]; };
+const monthStart = t => { const [y, m] = ymd(t); return Date.UTC(y, m, 1) - TZ_OFF_MS; };
+const monthEnd   = t => { const [y, m] = ymd(t); return Date.UTC(y, m + 1, 1) - TZ_OFF_MS; };
+const firstDay = () => dayStart(all.length ? all[0].t : Date.now());                  // experiment day 1
+const dayNo = t => Math.floor((dayStart(t) - firstDay()) / DAY) + 1;
+function periodRange(p, t) {
+  if (p === 'day')   { const a = dayStart(t); return [a, a + DAY]; }
+  if (p === 'week')  { const s = firstDay(), k = Math.floor((dayStart(t) - s) / (7 * DAY)); return [s + k * 7 * DAY, s + (k + 1) * 7 * DAY]; }
+  if (p === 'month') return [monthStart(t), monthEnd(t)];
+  const now = Date.now();
+  if (!all.length) return [now - 3600e3, now];
+  const t1 = Math.max(now, all[all.length - 1].t);
+  return [Math.min(all[0].t, t1 - 3600e3), t1];
+}
+// average readings into buckets so a week or a month stays a clean, readable line
+const AGG_KEYS = ['nh3P', 'co2P', 'alcP', 'nh3O', 'co2O', 'ch4B', 'pT', 'pH', 'oT', 'oH', 'bT', 'bH', 'rssi'];
+function bucketFor(span) {
+  if (span <= 1.5 * DAY) return 0;                       // a day: every reading
+  return [10, 15, 30, 60, 120, 180, 360, 720, 1440].map(m => m * 60000).find(b => span / b <= 800) || DAY;
+}
+function aggregate(rows, b) {
+  const out = []; let cur = null, acc = null;
+  const flush = () => {
+    if (!cur) return;
+    const r = { t: cur + b / 2, n: acc.n };
+    for (const k of AGG_KEYS) r[k] = acc[k][1] ? acc[k][0] / acc[k][1] : null;
+    out.push(r);
+  };
+  for (const r of rows) {
+    const k = Math.floor((r.t + TZ_OFF_MS) / b) * b - TZ_OFF_MS;
+    if (k !== cur) { flush(); cur = k; acc = { n: 0 }; for (const key of AGG_KEYS) acc[key] = [0, 0]; }
+    acc.n++;
+    for (const key of AGG_KEYS) if (r[key] != null) { acc[key][0] += r[key]; acc[key][1]++; }
+  }
+  flush();
+  return out;
+}
 let fetchOk = null, fetchErr = '', lastFetchOk = 0;   // can this computer reach the Sheet?
 let lastState = null, notify = false, audio = null;
 
@@ -571,7 +671,7 @@ async function load(full) {
     const last = all.length ? all[all.length - 1].t : 0;
     const a = getAuth();
     const pw = '?u=' + encodeURIComponent(a.u) + '&pw=' + encodeURIComponent(a.p) + (pwPending ? '&login=1' : '');
-    const url = full || !last ? API + pw + '&n=20000' : API + pw + '&n=720&since=' + encodeURIComponent(new Date(last).toISOString());
+    const url = full || !last ? API + pw + '&n=60000' : API + pw + '&n=720&since=' + encodeURIComponent(new Date(last).toISOString());
     const res = await fetch(url, { cache: 'no-store' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const j = await res.json();
@@ -590,7 +690,7 @@ async function load(full) {
     document.getElementById('updated').textContent = 'Checked ' + fSec.format(Date.now());
   } catch (e) {
     fetchOk = false; fetchErr = e.message;
-    showError('Could not load data from the Google Sheet (' + e.message + '). Showing what was loaded before; retrying every 30 seconds.');
+    showError('Could not load data from the Google Sheet (' + e.message + '). Showing what was loaded before; retrying every 20 seconds.');
   } finally {
     document.getElementById('main').classList.remove('loading');
     render();
@@ -602,26 +702,51 @@ function hideError() { document.getElementById('err').classList.remove('show'); 
 // ====================================================================
 //  Rendering — whole page
 // ====================================================================
-function domain() {
-  const now = Date.now();
-  if (!all.length) return [now - 3600e3, now];
-  const first = all[0].t;
-  const t1 = Math.max(now, all[all.length - 1].t);
-  const t0 = rangeH ? Math.max(first, t1 - rangeH * 3600e3) : first;
-  return [Math.min(t0, t1 - 10 * 60000), t1];
-}
+function domain() { return periodRange(period, anchor ?? Date.now()); }
 
+let chartOpt = null;      // shared by the chamber tabs
 function render() {
   const [t0, t1] = domain();
-  view = all.filter(r => r.t >= t0 && (withWarmup || !r.w));
+  const tEnd = Math.min(t1, Math.max(Date.now(), all.length ? all[all.length - 1].t : 0));   // no future
+  live = withWarmup ? all : all.filter(r => !r.w);
+  view = live.filter(r => r.t >= t0 && r.t < t1);
+  const b = bucketFor(t1 - t0);
+  chartOpt = { rows: b ? aggregate(view, b) : view, x0: t0, x1: t1, avg: b, gap: b ? 2.5 * b : GAP_MS,
+               xTitle: t1 - t0 <= 1.5 * DAY ? 'Time of day (Bangladesh time)' : 'Date' };
+  renderPeriod(t0, t1);
   renderStatus();
   renderChambers();
-  const opt = { rows: view, x0: t0, x1: t1 };
-  renderChamberCharts(opt);
-  lineChart('cRssi', { ...opt, rows: all.filter(r => r.t >= t0), series: [{ key: 'rssi', name: 'RSSI', color: '--s-device' }], unit: 'dBm', dec: 0, minSpan: 10, label: 'Wi-Fi signal', height: 200 });
+  renderChamberCharts(chartOpt);
+  const devRows = all.filter(r => r.t >= t0 && r.t < t1);
+  lineChart('cRssi', { ...chartOpt, rows: b ? aggregate(devRows, b) : devRows, series: [{ key: 'rssi', name: 'Wi-Fi signal', color: '--s-device' }],
+                       unit: 'dBm', dec: 0, minSpan: 10, label: 'Wi-Fi signal', yTitle: 'Signal (dBm)', height: 210 });
   rowsChart(t0, t1);
-  renderHealth(t0, t1);
+  renderHealth(t0, tEnd);
   renderTable();
+}
+
+// the period bar: "Day 3 · Wed 9 Dec 2026", arrows, date box
+const fLong  = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const fMonth = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, month: 'long', year: 'numeric' });
+const isoDay = t => { const [y, m, d] = ymd(t); return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`; };
+function renderPeriod(t0, t1) {
+  const now = Date.now(), lbl = document.getElementById('pLabel'), sub = document.getElementById('pSub');
+  if (period === 'day')        { lbl.textContent = `Day ${dayNo(t0)}`; sub.textContent = fLong.format(t0); }
+  else if (period === 'week')  { lbl.textContent = `Week ${Math.floor((dayNo(t0) - 1) / 7) + 1}`;
+                                 sub.textContent = `${fDay.format(t0)} – ${fDay.format(t1 - DAY)}`; }
+  else if (period === 'month') { lbl.textContent = fMonth.format(t0); sub.textContent = `Day ${Math.max(1, dayNo(t0))} – ${Math.min(dayNo(t1 - DAY), dayNo(now))} of the experiment`; }
+  else { lbl.textContent = 'All data'; sub.textContent = all.length ? `${fDay.format(all[0].t)} – today · ${dayNo(now)} days` : 'no data yet'; }
+  const isNow = t0 <= now && now < t1;
+  document.getElementById('pNow').hidden = period === 'all' || isNow;
+  document.getElementById('pLive').hidden = !(isNow || period === 'all');
+  document.getElementById('pPrev').disabled = period === 'all' || !all.length || t0 <= all[0].t;
+  document.getElementById('pNext').disabled = period === 'all' || t1 > now;
+  document.getElementById('pNav').classList.toggle('all', period === 'all');
+  const di = document.getElementById('pDate');
+  di.min = isoDay(all.length ? all[0].t : now); di.max = isoDay(now);
+  di.value = isoDay(Math.min(Math.max(t0, all.length ? all[0].t : t0), now));
+  const sd = document.getElementById('startDay');
+  sd.textContent = all.length ? `Day ${dayNo(now)} of storage · started ${fFull.format(all[0].t)}` : 'Waiting for the first reading';
 }
 
 // ---------------------------------------------------------------- device state
@@ -711,14 +836,15 @@ function alertUser(title, body) {
 
 // offline periods (gaps longer than GAP_MS) and restarts within [t0, t1]
 function events(t0, t1) {
-  const rows = all.filter(r => r.t >= t0);
+  const rows = all.filter(r => r.t >= t0 && r.t <= t1);
   const ev = [];
   for (let i = 1; i < rows.length; i++) {
     const a = rows[i - 1], b = rows[i], gap = b.t - a.t, restart = b.boot !== a.boot;
     if (gap > GAP_MS || restart) ev.push({ from: a.t + INTERVAL_MS, to: b.t, gap, restart, off: gap > GAP_MS, boot: b.boot });
   }
   const last = rows[rows.length - 1];
-  if (last && t1 - last.t > OFFLINE_MS) ev.push({ from: last.t + INTERVAL_MS, to: t1, gap: t1 - last.t, off: true, ongoing: true });
+  const ongoing = t1 >= Date.now() - 1000 && last === all[all.length - 1];   // only "now" can be offline now
+  if (last && t1 - last.t > OFFLINE_MS) ev.push({ from: last.t + INTERVAL_MS, to: t1, gap: t1 - last.t, off: true, ongoing });
   return ev;
 }
 
@@ -726,8 +852,8 @@ function events(t0, t1) {
 function valueAgo(key, t, back) {
   const target = t - back;
   let best = null, bd = Infinity;
-  for (let i = view.length - 1; i >= 0; i--) {
-    const r = view[i];
+  for (let i = live.length - 1; i >= 0; i--) {
+    const r = live[i];
     if (r[key] == null) continue;
     const d = Math.abs(r.t - target);
     if (d < bd) { bd = d; best = r[key]; }
@@ -739,7 +865,9 @@ function valueAgo(key, t, back) {
 function renderChambers() {
   const host = document.getElementById('chambers');
   host.textContent = '';
-  const last = view[view.length - 1];
+  const last = live[live.length - 1];          // always the newest reading, whatever period is picked
+  const prevSig = host.dataset.sig, sig = last ? last.key : '';
+  host.dataset.sig = sig;
   const tile = (c, it) => {
     const tile = mk('div', 'tile');
     const l = mk('div', 'lbl'); l.textContent = it.lbl;
@@ -748,13 +876,14 @@ function renderChambers() {
     const v = mk('div', 'val');
     const cur = last ? last[it.key] : null;
     v.textContent = num(cur, it.dec);
+    if (prevSig && prevSig !== sig) v.classList.add('fresh');    // a new reading just arrived
     const u = mk('small'); u.textContent = it.unit; v.append(u);
     const dl = mk('div', 'delta');
     // compare with 1 h ago; if there is no reading then (device was off),
     // use the oldest reading of the last hour and say which time it is
     let prev = last ? valueAgo(it.key, last.t, 3600e3) : null, vs = '1 h ago';
     if (prev == null && last) {
-      const ref = view.find(r => r.t >= last.t - 3600e3 && r.t <= last.t - 20 * 60000 && r[it.key] != null);
+      const ref = live.find(r => r.t >= last.t - 3600e3 && r.t <= last.t - 20 * 60000 && r[it.key] != null);
       if (ref) { prev = ref[it.key]; vs = fHM.format(ref.t); }
     }
     if (cur != null && prev != null) {
@@ -770,9 +899,10 @@ function renderChambers() {
   };
 
   for (const c of CHAMBERS) {
-    const card = mk('div', 'card');
+    const card = mk('div', 'card chamber');
     const h = mk('div', 'chead');
-    const badge = mk('div', 'badge'); badge.textContent = c.name[0];
+    const badge = mk('div', 'badge'); badge.textContent = c.emoji; badge.setAttribute('aria-hidden', 'true');
+    card.style.setProperty('--acc', `var(${c.color})`);
     badge.style.background = `color-mix(in srgb, var(${c.color}) 15%, transparent)`;
     badge.style.color = `var(${c.color})`;
     const nm = mk('div'); const n1 = mk('div', 'cname'); n1.textContent = c.name + ' chamber';
@@ -812,10 +942,14 @@ function renderChamberCharts(opt) {
   host.textContent = '';
   const items = [
     ...c.gases.map(x => { const g = GAS[x.g];
-      return { key: x.key, title: `${g.name} (${g.f})`, cap: `${g.why} · ${g.sensor} · ppm`, unit: 'ppm', dec: g.dec, minSpan: g.minSpan }; }),
-    { key: c.t, title: 'Temperature', cap: 'DHT22 · °C', unit: '°C', dec: 1, minSpan: 2 },
-    { key: c.h, title: 'Humidity', cap: 'DHT22 · % relative humidity', unit: '%', dec: 1, minSpan: 4 },
+      return { key: x.key, title: `${g.name} (${g.f})`, cap: `${g.why} · ${g.sensor}`, unit: 'ppm', dec: g.dec, minSpan: g.minSpan,
+               yTitle: `${g.f === 'ethanol' ? 'Alcohol' : g.f} (ppm)` }; }),
+    { key: c.t, title: 'Temperature', cap: 'Air temperature inside the chamber · DHT22', unit: '°C', dec: 1, minSpan: 2, yTitle: 'Temperature (°C)' },
+    { key: c.h, title: 'Humidity', cap: 'Relative humidity inside the chamber · DHT22', unit: '%', dec: 1, minSpan: 4, yTitle: 'Humidity (%)' },
   ];
+  const note = document.getElementById('avgNote');
+  const per = m => m < 60 ? `${m} minutes` : m === 60 ? '1 hour' : m < 1440 ? `${m / 60} hours` : '1 day';
+  note.textContent = opt.avg ? `Each point is the average of ${per(opt.avg / 60000)} of readings` : 'Every reading (one every 2 minutes)';
   items.forEach((it, i) => {
     const card = mk('div', 'card pad');
     const h = mk('h3'); const d = mk('span', 'dot'); d.style.background = `var(${c.color})`;
@@ -825,11 +959,11 @@ function renderChamberCharts(opt) {
     card.append(h, cap, ch); host.append(card);
   });
   items.forEach((it, i) => lineChart('cc' + i, { ...opt, unit: it.unit, dec: it.dec, minSpan: it.minSpan, label: `${c.name} ${it.title}`,
-    series: [{ key: it.key, name: it.title, color: c.color }] }));
+    yTitle: it.yTitle, area: true, series: [{ key: it.key, name: it.title, color: c.color }] }));
 }
 
 function renderHealth(t0, t1) {
-  const rows = all.filter(r => r.t >= t0);
+  const rows = all.filter(r => r.t >= t0 && r.t <= t1);
   const first = rows.length ? rows[0].t : t1;
   const expected = Math.max(1, Math.floor((t1 - first) / INTERVAL_MS));
   const comp = rows.length ? Math.min(100, Math.round(rows.length / expected * 100)) : 0;
@@ -846,10 +980,10 @@ function renderHealth(t0, t1) {
     const n = mk('div', 'delta'); n.textContent = note || '';
     c.append(l, v, n); k.append(c);
   };
-  kpi('Rows in range', rows.length.toLocaleString('en-US'), '', `${all.length.toLocaleString('en-US')} loaded in total`);
+  kpi('Rows in period', rows.length.toLocaleString('en-US'), '', `${all.length.toLocaleString('en-US')} in the whole experiment`);
   kpi('Data completeness', comp, '%', `${rows.length} of ~${expected} expected`);
-  kpi('Online time', onlinePct, '%', `offline ${dur(offMs)} in this range`);
-  kpi('Restarts', restarts.length, '', 'in this range');
+  kpi('Online time', onlinePct, '%', `offline ${dur(offMs)} in this period`);
+  kpi('Restarts', restarts.length, '', 'in this period');
   kpi('Wi-Fi signal', last && last.rssi != null ? last.rssi : '–', 'dBm', last ? 'latest reading' : '');
 
   // timeline bar
@@ -879,11 +1013,11 @@ function renderHealth(t0, t1) {
     }
   }
   document.getElementById('tlFrom').textContent = rows.length ? fFull.format(first) : '';
-  document.getElementById('tlTo').textContent = 'now';
+  document.getElementById('tlTo').textContent = t1 >= Date.now() - 1000 ? 'now' : fFull.format(t1);
 
   // event list, newest first
   const ul = document.getElementById('restarts'); ul.textContent = '';
-  if (!ev.length) { const li = mk('li'); li.textContent = 'No offline periods or restarts in this range.'; ul.append(li); }
+  if (!ev.length) { const li = mk('li'); li.textContent = 'No offline periods or restarts in this period.'; ul.append(li); }
   for (const e of ev.slice(-10).reverse()) {
     const li = mk('li'); const w = mk('span', 'when'); w.textContent = fFull.format(e.from);
     const s = mk('span');
@@ -1020,8 +1154,8 @@ function lineChart(id, o) {
   const rows = o.rows.filter(r => o.series.some(s => r[s.key] != null));
   if (!rows.length) { const e = mk('div', 'empty'); e.textContent = 'No readings in this range.'; host.append(e); return; }
 
-  const W = Math.max(260, host.clientWidth), H = o.height || 220;
-  const m = { l: 46, r: 62, t: 10, b: 26 };
+  const W = Math.max(260, host.clientWidth), H = o.height || 236;
+  const m = { l: o.yTitle ? 62 : 46, r: 54, t: 12, b: o.xTitle ? 44 : 26 };
   const pw = W - m.l - m.r, ph = H - m.t - m.b;
   let lo = Infinity, hi = -Infinity;
   for (const r of rows) for (const s of o.series) { const v = r[s.key]; if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }
@@ -1040,20 +1174,43 @@ function lineChart(id, o) {
     tx.textContent = num(v, yt.dec);
   }
   sv('line', { x1: m.l, x2: W - m.r, y1: H - m.b + .5, y2: H - m.b + .5, style: 'stroke:var(--axis);stroke-width:1' }, svg);
-  for (const tk of timeTicks(o.x0, o.x1, Math.max(2, Math.floor(pw / 70)))) {
-    const tx = sv('text', { x: x(tk.t), y: H - 8, 'text-anchor': 'middle', class: 'tick' }, svg);
+  const xb = H - m.b + 17;                                     // tick labels just under the axis
+  for (const tk of timeTicks(o.x0, o.x1, Math.max(4, Math.floor(pw / 50)))) {
+    if (tk.t > o.x1 - 1) continue;
+    const tx = sv('text', { x: x(tk.t), y: xb, 'text-anchor': 'middle', class: 'tick' }, svg);
     if (tk.strong) tx.style.fontWeight = '600';
     tx.textContent = tk.label;
   }
+  // axis titles
+  if (o.yTitle) sv('text', { x: -(m.t + ph / 2), y: 14, transform: 'rotate(-90)', 'text-anchor': 'middle', class: 'axtitle' }, svg).textContent = o.yTitle;
+  if (o.xTitle) sv('text', { x: m.l + pw / 2, y: H - 4, 'text-anchor': 'middle', class: 'axtitle' }, svg).textContent = o.xTitle;
+  // "now" marker when the period is still running
+  const now = Date.now();
+  if (now > o.x0 && now < o.x1 - 60000) {
+    sv('line', { x1: x(now), x2: x(now), y1: m.t, y2: H - m.b, style: 'stroke:var(--text-3);stroke-width:1;stroke-dasharray:3 3' }, svg);
+    sv('text', { x: x(now), y: m.t - 2, 'text-anchor': 'middle', class: 'nowlbl' }, svg).textContent = 'now';
+  }
   // lines (broken where readings are missing)
-  const ends = [];
+  const ends = [], gap = o.gap || GAP_MS;
   for (const s of o.series) {
-    let d = '', prevT = null, lastR = null;
+    let d = '', prevT = null, lastR = null, runs = [], run = null;
     for (const r of rows) {
       const v = r[s.key];
       if (v == null) { prevT = null; continue; }
-      d += (prevT == null || r.t - prevT > GAP_MS ? 'M' : 'L') + x(r.t).toFixed(1) + ',' + y(v).toFixed(1);
+      const px = x(r.t).toFixed(1), py = y(v).toFixed(1);
+      if (prevT == null || r.t - prevT > gap) { d += 'M' + px + ',' + py; run = [[px, py]]; runs.push(run); }
+      else { d += 'L' + px + ',' + py; run.push([px, py]); }
       prevT = r.t; lastR = r;
+    }
+    // soft colour wash under a single line (one area per unbroken run)
+    if (o.area && o.series.length === 1) {
+      const gid = 'g' + id + s.key;
+      const lg = sv('linearGradient', { id: gid, x1: 0, x2: 0, y1: 0, y2: 1 }, sv('defs', {}, svg));
+      sv('stop', { offset: '0%', style: `stop-color:var(${s.color});stop-opacity:.22` }, lg);
+      sv('stop', { offset: '100%', style: `stop-color:var(${s.color});stop-opacity:0` }, lg);
+      const base = (H - m.b).toFixed(1);
+      const ad = runs.filter(r => r.length > 1).map(r => `M${r[0][0]},${base}` + r.map(([a, b]) => `L${a},${b}`).join('') + `L${r[r.length - 1][0]},${base}Z`).join('');
+      if (ad) sv('path', { d: ad, fill: `url(#${gid})` }, svg);
     }
     sv('path', { d, style: `fill:none;stroke:var(${s.color});stroke-width:2;stroke-linejoin:round;stroke-linecap:round` }, svg);
     // a lone point (no neighbours) would be invisible as a path: give it a small dot
@@ -1083,7 +1240,8 @@ function lineChart(id, o) {
       if (v != null) { dots[k].setAttribute('cx', px); dots[k].setAttribute('cy', y(v)); }
     });
     const box = svg.getBoundingClientRect();
-    showTip(cx ?? box.left + px, cy ?? box.top + m.t + 20, fFull.format(r.t) + (r.w ? ' · warm-up' : ''),
+    const when = o.avg ? `${fFull.format(r.t - o.avg / 2)} – ${fHM.format(r.t + o.avg / 2)} · average` : fFull.format(r.t) + (r.w ? ' · warm-up' : '');
+    showTip(cx ?? box.left + px, cy ?? box.top + m.t + 20, when,
       o.series.map(s => ({ color: s.color, name: s.name, value: r[s.key] == null ? '–' : num(r[s.key], o.dec) + ' ' + o.unit })));
   };
   const hide = () => { g.style.display = 'none'; hideTip(); };
@@ -1115,7 +1273,7 @@ function rowsChart(t0, t1) {
   const counts = new Array(n).fill(0);
   for (const r of all) if (r.t >= b0) { const i = Math.floor((r.t - b0) / bucket); if (i >= 0 && i < n) counts[i]++; }
 
-  const W = Math.max(260, host.clientWidth), H = 200, m = { l: 40, r: 14, t: 10, b: 26 };
+  const W = Math.max(260, host.clientWidth), H = 210, m = { l: 56, r: 14, t: 12, b: 44 };
   const pw = W - m.l - m.r, ph = H - m.t - m.b;
   const yt = niceTicks(0, Math.max(expected, ...counts), 4), y1 = yt.ticks[yt.ticks.length - 1];
   const band = pw / n, bw = Math.max(1, Math.min(24, band - 2));
@@ -1132,7 +1290,9 @@ function rowsChart(t0, t1) {
   lbl.textContent = 'expected ' + expected;
   sv('line', { x1: m.l, x2: W - m.r, y1: H - m.b + .5, y2: H - m.b + .5, style: 'stroke:var(--axis);stroke-width:1' }, svg);
   for (const tk of timeTicks(b0, b0 + n * bucket, Math.max(2, Math.floor(pw / 90)))) if (tk.t < b0 + n * bucket)
-    sv('text', { x: m.l + (tk.t - b0) / bucket * band + band / 2, y: H - 8, 'text-anchor': 'middle', class: 'tick' }, svg).textContent = tk.label;
+    sv('text', { x: m.l + (tk.t - b0) / bucket * band + band / 2, y: H - m.b + 17, 'text-anchor': 'middle', class: 'tick' }, svg).textContent = tk.label;
+  sv('text', { x: -(m.t + ph / 2), y: 14, transform: 'rotate(-90)', 'text-anchor': 'middle', class: 'axtitle' }, svg).textContent = 'Rows received';
+  sv('text', { x: m.l + pw / 2, y: H - 4, 'text-anchor': 'middle', class: 'axtitle' }, svg).textContent = byDay ? 'Date' : 'Hour of day';
 
   counts.forEach((c, i) => {
     const cx = m.l + i * band + band / 2;
@@ -1164,13 +1324,34 @@ function rowsChart(t0, t1) {
 // ====================================================================
 document.querySelectorAll('#range button').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('#range button').forEach(x => x.setAttribute('aria-pressed', x === b));
-  rangeH = +b.dataset.h; render();
+  period = b.dataset.p;
+  // keep looking at the same moment when switching Day <-> Week <-> Month
+  if (anchor != null && period !== 'all') { const [a, z] = periodRange(period, anchor); if (Date.now() >= a && Date.now() < z) anchor = null; }
+  render();
 }));
+function step(dir) {
+  const [t0, t1] = domain();
+  const t = dir < 0 ? t0 - 1 : t1 + 1;                    // a moment in the previous / next period
+  anchor = t > Date.now() ? null : t;
+  const [a, z] = periodRange(period, anchor ?? Date.now());
+  if (Date.now() >= a && Date.now() < z) anchor = null;   // back on the current period: follow live data
+  render();
+}
+document.getElementById('pPrev').addEventListener('click', () => step(-1));
+document.getElementById('pNext').addEventListener('click', () => step(1));
+document.getElementById('pNow').addEventListener('click', () => { anchor = null; render(); });
+document.getElementById('pDate').addEventListener('change', e => {
+  if (!e.target.value) return;
+  const [y, m, d] = e.target.value.split('-').map(Number);
+  const t = Date.UTC(y, m - 1, d, 12) - TZ_OFF_MS;        // noon of that day, Bangladesh time
+  anchor = dayStart(t) === dayStart(Date.now()) ? null : t;
+  if (period === 'all') { period = 'day'; document.querySelectorAll('#range button').forEach(x => x.setAttribute('aria-pressed', x.dataset.p === 'day')); }
+  render();
+});
 document.querySelectorAll('#chTabs button').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('#chTabs button').forEach(x => x.setAttribute('aria-pressed', x === b));
   selCh = +b.dataset.c;
-  const [t0, t1] = domain();
-  renderChamberCharts({ rows: view, x0: t0, x1: t1 });
+  renderChamberCharts(chartOpt);
 }));
 document.getElementById('warmup').addEventListener('change', e => { withWarmup = e.target.checked; render(); });
 document.getElementById('refresh').addEventListener('click', () => load(false));
@@ -1232,7 +1413,7 @@ document.getElementById('lockForm').addEventListener('submit', async e => {
 document.getElementById('lockBtn').addEventListener('click', () => { lockOut(false); render(); });
 
 if (getPw()) load(true); else showLock();
-setInterval(() => load(false), POLL_MS);
+setInterval(() => { if (!document.hidden) load(false); }, POLL_MS);   // no polling in a background tab
 setInterval(renderStatus, 1000);     // live "last reading … ago" counter
 // a page left open in a background tab may be throttled: re-check as soon as it is shown again
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(false); });
