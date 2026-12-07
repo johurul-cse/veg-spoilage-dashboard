@@ -250,8 +250,8 @@ footer { border-top: 1px solid var(--border); margin-top: 36px; padding: 16px 0 
 .lockcard { width: min(380px, 100%); padding: 26px 24px 22px; text-align: center; }
 .lockcard .logo { margin: 0 auto 14px; width: 44px; height: 44px; border-radius: 12px; }
 .lockcard .logo svg { width: 22px; height: 22px; }
-.lockcard h2 { font-size: 18px; margin: 0; letter-spacing: -.01em; }
-.lockcard p { font-size: 13px; color: var(--text-2); margin: 6px 0 18px; line-height: 1.5; }
+.lockcard h2 { font-size: 18px; margin: 0 0 18px; letter-spacing: -.01em; }
+.lockcard input + input { margin-top: 8px; }
 .lockcard input { width: 100%; font: inherit; font-size: 15px; padding: 11px 12px; border-radius: 9px; border: 1px solid var(--axis);
                   background: var(--surface); color: var(--text); }
 .lockcard input:focus { outline: 2px solid var(--brand); outline-offset: 1px; border-color: transparent; }
@@ -289,8 +289,7 @@ footer { border-top: 1px solid var(--border); margin-top: 36px; padding: 16px 0 
   <form class="card lockcard" id="lockForm" autocomplete="on">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19c0-8.5 5.5-14 15-14 0 9.5-5.5 15-15 14Z"/><path d="M5 19l8-8"/></svg></div>
     <h2>Veg Life-Cycle Monitor</h2>
-    <p>Research data — enter the dashboard password.<br>This device will remember it.</p>
-    <input type="text" name="username" value="veg-dashboard" autocomplete="username" hidden>
+    <input type="email" id="lockUser" name="username" autocomplete="username" placeholder="E-mail" aria-label="E-mail" required>
     <input type="password" id="lockPw" name="password" autocomplete="current-password" placeholder="Password" aria-label="Password" required>
     <button class="go" id="lockGo" type="submit">Unlock</button>
     <p class="lockmsg" id="lockMsg" role="alert" hidden></p>
@@ -539,26 +538,30 @@ function toRow(r) {
   };
 }
 
-// ---------- password lock: the Apps Script returns no rows without the right password
-const PW_KEY = 'veg-dash-pw';
-let pwPending = false;     // a typed password not yet accepted by the server
-const getPw = () => { try { return localStorage.getItem(PW_KEY) || ''; } catch (e) { return ''; } };
-function setPw(v) { try { v ? localStorage.setItem(PW_KEY, v) : localStorage.removeItem(PW_KEY); } catch (e) {} }
+// ---------- login lock: the Apps Script returns no rows without the right e-mail + password
+const AUTH_KEY = 'veg-dash-auth';
+try { localStorage.removeItem('veg-dash-pw'); } catch (e) {}   // old password-only key
+let pwPending = false;     // a typed login not yet accepted by the server
+const getAuth = () => { try { return JSON.parse(localStorage.getItem(AUTH_KEY)) || null; } catch (e) { return null; } };
+const getPw = () => !!getAuth();
+function setAuth(a) { try { a ? localStorage.setItem(AUTH_KEY, JSON.stringify(a)) : localStorage.removeItem(AUTH_KEY); } catch (e) {} }
 function showLock(msg) {
   const m = document.getElementById('lockMsg');
   m.textContent = msg || ''; m.hidden = !msg;
   document.getElementById('root').classList.add('locked');
   document.getElementById('lock').hidden = false;
-  const f = document.getElementById('lockPw'); f.value = ''; setTimeout(() => f.focus(), 50);
+  const u = document.getElementById('lockUser'), f = document.getElementById('lockPw');
+  f.value = '';
+  setTimeout(() => (u.value ? f : u).focus(), 50);
 }
 function hideLock() {
   document.getElementById('lock').hidden = true;
   document.getElementById('root').classList.remove('locked');
 }
 function lockOut(wrong) {           // forget the password and every row shown so far
-  setPw(''); pwPending = false;
+  setAuth(null); pwPending = false;
   all = []; seen.clear(); derive();
-  showLock(wrong ? 'Wrong password. Please try again.' : '');
+  showLock(wrong ? 'Wrong e-mail or password. Please try again.' : '');
 }
 
 async function load(full) {
@@ -566,7 +569,8 @@ async function load(full) {
   document.getElementById('main').classList.add('loading');
   try {
     const last = all.length ? all[all.length - 1].t : 0;
-    const pw = '?pw=' + encodeURIComponent(getPw());
+    const a = getAuth();
+    const pw = '?u=' + encodeURIComponent(a.u) + '&pw=' + encodeURIComponent(a.p) + (pwPending ? '&login=1' : '');
     const url = full || !last ? API + pw + '&n=20000' : API + pw + '&n=720&since=' + encodeURIComponent(new Date(last).toISOString());
     const res = await fetch(url, { cache: 'no-store' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -1213,15 +1217,15 @@ let rT; addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(ren
 
 document.getElementById('lockForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const v = document.getElementById('lockPw').value.trim();
-  if (!v) return;
+  const u = document.getElementById('lockUser').value.trim(), p = document.getElementById('lockPw').value;
+  if (!u || !p) return;
   const go = document.getElementById('lockGo');
   go.disabled = true; go.textContent = 'Checking…';
-  setPw(v); pwPending = true;
+  setAuth({ u, p }); pwPending = true;
   await load(true);
   go.disabled = false; go.textContent = 'Unlock';
   if (pwPending) {                      // could not reach the server: keep the lock up
-    pwPending = false; setPw('');
+    pwPending = false; setAuth(null);
     showLock('Could not reach the Google Sheet. Check the internet and try again.');
   }
 });
